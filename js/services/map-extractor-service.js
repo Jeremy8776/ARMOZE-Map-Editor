@@ -8,7 +8,6 @@ class MapExtractorService {
         this.config = {
             scanDir: '',
             outputDir: '',
-            toolsDir: '',
             gameDir: ''
         };
     }
@@ -25,43 +24,26 @@ class MapExtractorService {
         const savedOut = localStorage.getItem('extractor_outputDir');
         if (savedOut) this.config.outputDir = savedOut;
 
-        const savedTools = localStorage.getItem('extractor_toolsDir');
-        // Legacy relative values like 'tools' break the main-process
-        // validation; the bundled tools dir is the default anyway.
-        const isAbsolute = /^[A-Za-z]:[\\/]/.test(savedTools || '') || (savedTools || '').startsWith('\\\\');
-        if (savedTools && isAbsolute) {
-            this.config.toolsDir = savedTools;
-        } else {
-            this.config.toolsDir = '';
-            localStorage.removeItem('extractor_toolsDir');
-        }
+        // The tools folder is no longer a setting: the app only runs its own.
+        localStorage.removeItem('extractor_toolsDir');
     }
 
     saveConfig(config) {
         Object.assign(this.config, config);
         localStorage.setItem('extractor_scanDir', this.config.scanDir);
         localStorage.setItem('extractor_outputDir', this.config.outputDir);
-        localStorage.setItem('extractor_toolsDir', this.config.toolsDir);
     }
 
     /**
      * Generate the PowerShell command for the user
      */
     generateCommand(searchTerm, format, action = "Search", filterExtension = "") {
-        let absoluteToolsDir = this.config.toolsDir;
-
-        // Qualify relative path for shell execution
-        if (absoluteToolsDir === 'tools' && !absoluteToolsDir.includes(':')) {
-            absoluteToolsDir = '.\\tools';
-        }
-
-        const scriptPath = `${absoluteToolsDir}\\ExtractTexture.ps1`;
+        const scriptPath = '.\\tools\\ExtractTexture.ps1';
         let cmd = `powershell -ExecutionPolicy Bypass -File "${scriptPath}"`;
 
         if (searchTerm) cmd += ` -ResourcePath "${searchTerm}"`;
         if (this.config.scanDir) cmd += ` -ScanDir "${this.config.scanDir}"`;
         if (this.config.outputDir) cmd += ` -OutputDir "${this.config.outputDir}"`;
-        if (this.config.toolsDir) cmd += ` -ToolsDir "${absoluteToolsDir}"`;
         if (this.config.gameDir) cmd += ` -GameDir "${this.config.gameDir}"`;
         if (format) cmd += ` -Format "${format}"`;
         
@@ -134,7 +116,6 @@ class MapExtractorService {
                     filterExtension,
                     scanDir: this.config.scanDir,
                     outputDir: this.config.outputDir,
-                    toolsDir: this.config.toolsDir,
                     gameDir: this.config.gameDir
                 });
             } catch (err) {

@@ -57,6 +57,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     submitFeedback: (feedback) => ipcRenderer.invoke('submit-feedback', feedback),
     windowMinimize: () => ipcRenderer.invoke('window-minimize'),
     windowMaximize: () => ipcRenderer.invoke('window-maximize'),
+    saveProjectFile: (content) => ipcRenderer.invoke('save-project-file', content),
+    openDocumentation: () => ipcRenderer.invoke('open-documentation'),
     windowClose: () => ipcRenderer.invoke('window-close'),
     windowIsMaximized: () => ipcRenderer.invoke('window-is-maximized')
 });

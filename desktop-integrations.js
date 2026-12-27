@@ -7,7 +7,7 @@ const { buildGitHubIssueUrl } = require('./feedback-issue');
  */
 function registerDesktopIntegrations({
     app,
-    BrowserWindow,
+    getEditorWindow,
     ipcMain,
     shell,
     net,
@@ -29,7 +29,7 @@ function registerDesktopIntegrations({
     }
 
     const sendToRenderer = (channel, payload) => {
-        BrowserWindow.getAllWindows()[0]?.webContents.send(channel, payload);
+        getEditorWindow()?.webContents.send(channel, payload);
     };
 
     const startManualGitHubCheck = () => {

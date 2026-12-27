@@ -223,7 +223,6 @@ class ContextMenu {
         this.app.zoneManager.selectZone(zoneId);
         propertiesUI.showZoneProperties(zone);
         propertiesUI.showNamePrompt('Rename Zone', zone.name, (newName) => {
-            this.app.historyManager.saveHistory();
             this.app.zoneManager.updateZone(zoneId, { name: newName.trim() });
             this.app.zoneListUI.updateZoneList();
         });
@@ -233,17 +232,21 @@ class ContextMenu {
         const zone = this.app.zoneManager.getZone(zoneId);
         if (!zone) return;
 
-        this.app.historyManager.saveHistory();
-
         // Deep clone and offset the zone
         const clone = Utils.deepClone(zone);
         clone.id = Utils.generateId();
         clone.name = zone.name + ' (Copy)';
         Utils.offsetZone(clone, 20);
+        this.addZoneCopy(clone);
+    }
 
+    addZoneCopy(clone) {
+        delete clone.layerOrder; // a shared order would reshuffle the stack
         this.app.zoneManager.zones.push(clone);
+        this.app.layerOrderService.placeLayerOnTop('zone', clone.id, { render: false });
         this.app.zoneManager.selectZone(clone.id);
         this.app.zoneManager.saveToStorage();
+        this.app.commitEdit();
         this.app.zoneListUI.updateZoneList();
         this.app.core.requestRender();
     }
@@ -258,19 +261,12 @@ class ContextMenu {
     pasteZone() {
         if (!this.clipboard) return;
 
-        this.app.historyManager.saveHistory();
-
         // Deep clone and offset the zone
         const clone = Utils.deepClone(this.clipboard);
         clone.id = Utils.generateId();
         clone.name = this.clipboard.name + ' (Pasted)';
         Utils.offsetZone(clone, 30);
-
-        this.app.zoneManager.zones.push(clone);
-        this.app.zoneManager.selectZone(clone.id);
-        this.app.zoneManager.saveToStorage();
-        this.app.zoneListUI.updateZoneList();
-        this.app.core.requestRender();
+        this.addZoneCopy(clone);
     }
 
     toggleVisibility(zoneId) {
@@ -282,7 +278,6 @@ class ContextMenu {
     }
 
     deleteZone(zoneId) {
-        this.app.historyManager.saveHistory();
         this.app.zoneManager.deleteZone(zoneId);
         this.app.zonePropertiesUI?.hideFloatingControls();
         this.app.zoneListUI.updateZoneList();

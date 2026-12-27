@@ -27,7 +27,7 @@ class ZoneManager {
     loadFromStorage() {
         try {
             const data = localStorage.getItem('mapOverlay_zones');
-            return data ? JSON.parse(data) : [];
+            return data ? ProjectSanitizer.zones(JSON.parse(data)) : [];
         } catch (e) {
             console.warn('Failed to load zones from local storage');
             return [];

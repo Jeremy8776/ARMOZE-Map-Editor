@@ -127,7 +127,6 @@ class ZoneCoordinateEditor {
                 this.readValues(),
                 this.ui.app.coordinateSystem
             );
-            this.ui.app.historyManager.saveHistory();
             const updated = this.ui.app.zoneManager.updateZone(this.zone.id, updates);
             this.ui.showZoneProperties(updated, true);
             this.ui.app.notificationService?.showToast('Exact Workbench coordinates applied.', 'success');

@@ -58,8 +58,13 @@ class ScriptGenerator {
     void ZoneDefinition(string name, string type, string shape) { Name = name; Type = type; Shape = shape; Points = new array<vector>(); }
 }\n
 [ComponentEditorProps(category: "Game Mode", description: "Manages map zones")]
+class SCR_ZoneManagerComponentClass: SCR_BaseGameModeComponentClass {
+}
+
 class SCR_ZoneManagerComponent: SCR_BaseGameModeComponent {
     protected ref array<ref ZoneDefinition> m_Zones;
+
+    array<ref ZoneDefinition> GetZones() { return m_Zones; }
 
     override void OnPostInit(IEntity owner) {
         super.OnPostInit(owner);

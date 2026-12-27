@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Tabs**: clicking the open tab no longer reloads an old copy over your work, and closing a tab no longer writes its zones into another tab.
+- **Undo**: one step per edit. The first zone, deletes, style, label, visibility, rename, paste and layer order can all be undone and redone.
+- **Unsaved work**: closing a tab or the window, or restarting to update, asks first. Documentation opens in its own window. The unsaved marker clears only after the project file is written.
+- **Recovery**: a project loaded before its map is kept when the map opens. Work from the last session returns to its own map, and ARMOZE asks before adding it to a different one.
+- **Extractor**: the three bulk modes no longer wait for keyboard input. Search finds long paths, with either slash direction. Each texture converts to its own image.
+- **Calibration**: saved per map (file name and image size). Older size-only values are suggested, not applied.
+- **Image export**: follows the layer order shown in the editor.
+- **EnfusionScript export**: declares the matching component class and adds `GetZones()`.
+
+### Security
+- Project files and autosaved data are checked before use: ids, colours, geometry and embedded images.
+- Icon, TIFF and font files ship with the app instead of loading from the internet, under a content security policy.
+- The app opens only existing local folders, runs only its bundled extractor tools, and blocks navigation away from its own pages.
+
+### Removed
+- The extractor's Tools Directory setting.
+
 ## [1.6.37] - 2026-09-22
 
 ### Fixed

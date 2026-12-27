@@ -83,9 +83,7 @@ class NotificationService {
             const current = banner._data || {};
             // State: ready-to-install — relaunch
             if (current.state === 'ready') {
-                window.electronAPI?.quitAndInstall?.().catch(() => {
-                    this.showToast('Could not start installer.', 'error');
-                });
+                this.restartToUpdate();
                 return;
             }
             // State: in-app download supported — kick off download
@@ -115,6 +113,18 @@ class NotificationService {
             banner.remove();
             this.updateBanner = null;
         });
+    }
+
+    /** Ask first: the installer ends the app, whatever is still open. */
+    async restartToUpdate() {
+        const guard = this.app.unsavedWorkGuard;
+        if (!await guard.confirmDiscard('Restart & Install')) return;
+        try {
+            await window.electronAPI?.quitAndInstall?.();
+        } catch {
+            guard.reset();
+            this.showToast('Could not start installer.', 'error');
+        }
     }
 
     setUpdateProgress(percent) {

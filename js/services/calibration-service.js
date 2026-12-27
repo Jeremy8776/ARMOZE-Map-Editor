@@ -1,8 +1,15 @@
 /**
  * Calibration Service Module
  * Handles map calibration for coordinate transformation.
- * Calibration is derived from the terrain world size and persisted per map
- * dimensions so the same map never needs re-calibrating.
+ * Calibration is derived from the terrain world size and persisted per map, so
+ * the same map never needs re-calibrating.
+ *
+ * Invariants:
+ * - A map is identified by its file name plus its dimensions. Many terrains
+ *   are exported at the same size, so dimensions alone would give one map
+ *   another map's scale.
+ * - Entries saved by versions up to 1.6.38 have dimensions only. They are
+ *   offered as a suggestion and never applied without the user.
  */
 class CalibrationService {
     constructor(app) {
@@ -35,8 +42,23 @@ class CalibrationService {
         return { scale: scaleX, originX: 0, originZ: 0 };
     }
 
-    static getCalibrationKey(mapWidth, mapHeight) {
-        return `${Number(mapWidth)}x${Number(mapHeight)}`;
+    /** Accepts a file name, path or URL. The extension is ignored because a
+     *  converted .edds comes back from the map library as .png. */
+    static getCalibrationKey(mapWidth, mapHeight, mapName = '') {
+        const size = `${Number(mapWidth)}x${Number(mapHeight)}`;
+        const name = String(mapName).split(/[?#]/)[0].split(/[\\/]/).pop()
+            .replace(/\.[^.]+$/, '').replace(/%20/g, ' ').trim().toLowerCase();
+        return name ? `${name}|${size}` : size;
+    }
+
+    static isUsable(entry) {
+        return !!entry && Number.isFinite(entry.scale) && entry.scale > 0;
+    }
+
+    getActiveMapKey() {
+        const { mapWidth, mapHeight } = this.app.core;
+        const sourceName = this.app.tabManager?.getActiveTab?.()?.sourceName;
+        return CalibrationService.getCalibrationKey(mapWidth, mapHeight, sourceName);
     }
 
     /**
@@ -111,7 +133,10 @@ class CalibrationService {
      * Pre-fill the world-size inputs from the saved calibration for this map.
      */
     restoreWorldSizeInputs() {
-        const saved = this.getSavedCalibration();
+        // Clear first, so another map's size is never left in the form.
+        this.elements.worldSizeWidth.value = '';
+        this.elements.worldSizeDepth.value = '';
+        const saved = this.getSavedCalibration() || this.getSizeOnlySuggestion();
         if (!saved) return;
         const width = saved.scale * this.app.core.mapWidth;
         const depth = saved.scale * this.app.core.mapHeight;
@@ -134,14 +159,23 @@ class CalibrationService {
     getSavedCalibration() {
         const { mapWidth, mapHeight } = this.app.core;
         if (!mapWidth || !mapHeight) return null;
-        return this.getStorage()[CalibrationService.getCalibrationKey(mapWidth, mapHeight)] || null;
+        const saved = this.getStorage()[this.getActiveMapKey()];
+        return CalibrationService.isUsable(saved) ? saved : null;
     }
 
-    saveCalibration(settings) {
+    /** An old entry for some map of the same size. It may be a different map. */
+    getSizeOnlySuggestion() {
+        const { mapWidth, mapHeight } = this.app.core;
+        const saved = this.getStorage()[CalibrationService.getCalibrationKey(mapWidth, mapHeight)];
+        return CalibrationService.isUsable(saved) ? saved : null;
+    }
+
+    /** @param {Object} options - official: true for a catalog value */
+    saveCalibration(settings, { official = false } = {}) {
         const { mapWidth, mapHeight } = this.app.core;
         if (!mapWidth || !mapHeight) return;
         const storage = this.getStorage();
-        storage[CalibrationService.getCalibrationKey(mapWidth, mapHeight)] = settings;
+        storage[this.getActiveMapKey()] = official ? { ...settings, source: 'official' } : settings;
         try {
             localStorage.setItem(this.storageKey, JSON.stringify(storage));
         } catch (error) {
@@ -150,12 +184,39 @@ class CalibrationService {
     }
 
     /**
-     * Restore a saved calibration for the current map dimensions, if any.
+     * Calibrate a map that has just been loaded: the user's own value first,
+     * then the official one. Otherwise say so, and point at any old value
+     * saved for this size.
+     */
+    calibrateLoadedMap(tab) {
+        const saved = this.getSavedCalibration();
+        if (saved && saved.source !== 'official' && this.restoreSavedCalibration()) {
+            tab.calibrated = true;
+            this.app.notificationService?.showToast(
+                `Restored your calibration for this map: ${saved.scale.toFixed(3)} m per pixel.`, 'success'
+            );
+            return;
+        }
+        if (this.app.officialCalibrationService?.applyForLoadedMap(tab.sourceName) || this.restoreSavedCalibration()) {
+            tab.calibrated = true;
+            return;
+        }
+        const suggestion = this.getSizeOnlySuggestion();
+        if (suggestion && !tab.suggestionShown) {
+            tab.suggestionShown = true;
+            this.app.notificationService?.showToast(
+                `This map is not calibrated. A map of the same size used ${suggestion.scale.toFixed(3)} m per pixel. Open Calibrate to check it and apply it.`, 'info'
+            );
+        }
+    }
+
+    /**
+     * Restore the saved calibration for the current map, if any.
      * @returns {boolean} true when a saved calibration was applied
      */
     restoreSavedCalibration() {
         const saved = this.getSavedCalibration();
-        if (!saved || !Number.isFinite(saved.scale) || saved.scale <= 0) return false;
+        if (!saved) return false;
         this.app.coordinateSystem.setSettings(saved, { notify: false });
         return true;
     }
@@ -173,9 +234,11 @@ class CalibrationService {
             );
             this.app.coordinateSystem.setSettings(settings);
             this.saveCalibration(settings);
+            const tab = this.app.tabManager?.getActiveTab?.();
+            if (tab) tab.calibrated = true;
             this.app.tabManager?.markActiveTabDirty();
             this.app.notificationService?.showToast(
-                `Calibrated: ${settings.scale.toFixed(3)} m per pixel. Saved for this map size.`,
+                `Calibrated: ${settings.scale.toFixed(3)} m per pixel. Saved for this map.`,
                 'success'
             );
             this.hideModal();

@@ -24,7 +24,8 @@ class ZoneRenderer {
         this.exportRenderer = new ZoneExportRenderer(canvasCore, zoneManager, {
             createZonePattern: (...args) => this.createZonePattern(...args),
             drawZoneLabel: (...args) => this.drawZoneLabel(...args),
-            drawImageOverlays: (...args) => this.drawImageOverlays(...args)
+            drawImageOverlays: (...args) => this.drawImageOverlays(...args),
+            getLayers: () => this.layerOrderService?.getLayers({ order: 'bottom-first' })
         });
     }
 

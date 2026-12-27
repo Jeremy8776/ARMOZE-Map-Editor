@@ -380,7 +380,7 @@ const UITemplates = {
                     <button class="modal-close" id="btnCloseCalibration">&times;</button>
                 </div>
                 <div class="modal-body">
-                    <p class="modal-hint">Cursor readout, snapping, grid spacing, and exact coordinates use this calibration. It is saved per map size and restored automatically.</p>
+                    <p class="modal-hint">Cursor readout, snapping, grid spacing, and exact coordinates use this calibration. It is saved for each map and restored automatically.</p>
 
                     <div class="cal-step cal-step-quick">
                         <div class="cal-step-header"><span>Terrain World Size</span></div>

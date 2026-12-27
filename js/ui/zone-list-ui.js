@@ -83,7 +83,8 @@ class ZoneListUI {
         const { kind, id, item } = layer;
         const isSelected = this.isLayerSelected(kind, id);
         const iconMarkup = this.getLayerTypeIconMarkup(layer);
-        const accentColor = kind === 'zone' ? item.color : '#7ad7ff';
+        const safeId = this.escapeHtml(id);
+        const accentColor = kind === 'zone' ? this.escapeHtml(item.color) : '#7ad7ff';
         const metaLabel = kind === 'zone' ? this.getZoneMetaLabel(item) : this.getOverlayMetaLabel(item);
         const expandTitle = kind === 'zone' ? 'Show Properties' : 'Select Overlay';
         const name = kind === 'zone'
@@ -91,7 +92,7 @@ class ZoneListUI {
             : (this.app.imageOverlayManager?.getOverlayDisplayName(item) || 'overlay');
 
         return `
-            <div class="zone-item ${isSelected ? 'selected' : ''}" data-layer-id="${id}" data-layer-kind="${kind}" data-layer-index="${index}" draggable="true">
+            <div class="zone-item ${isSelected ? 'selected' : ''}" data-layer-id="${safeId}" data-layer-kind="${kind}" data-layer-index="${index}" draggable="true">
                 <div class="zone-shape-icon" style="color: ${accentColor}">
                     ${iconMarkup}
                 </div>
@@ -102,13 +103,13 @@ class ZoneListUI {
                     </div>
                 </div>
                 <div class="zone-item-actions">
-                    <button class="zone-action-btn zone-action-expand" data-layer-id="${id}" data-layer-kind="${kind}" title="${expandTitle}">
+                    <button class="zone-action-btn zone-action-expand" data-layer-id="${safeId}" data-layer-kind="${kind}" title="${expandTitle}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
-                    <button class="zone-action-btn zone-action-delete" data-layer-id="${id}" data-layer-kind="${kind}" title="Delete">
+                    <button class="zone-action-btn zone-action-delete" data-layer-id="${safeId}" data-layer-kind="${kind}" title="Delete">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                     </button>
-                    <button class="zone-visibility" data-layer-id="${id}" data-layer-kind="${kind}" title="${item.visible ? 'Hide' : 'Show'}">
+                    <button class="zone-visibility" data-layer-id="${safeId}" data-layer-kind="${kind}" title="${item.visible ? 'Hide' : 'Show'}">
                         ${item.visible ? this.getEyeIcon() : this.getEyeOffIcon()}
                     </button>
                 </div>
@@ -186,7 +187,6 @@ class ZoneListUI {
                 e.stopPropagation();
                 const layerId = btn.dataset.layerId;
                 const layerKind = btn.dataset.layerKind;
-                if (this.app.historyManager) this.app.historyManager.saveHistory();
 
                 if (layerKind === 'zone') {
                     this.app.zoneManager.deleteZone(layerId);
@@ -271,7 +271,6 @@ class ZoneListUI {
                 const targetIndex = parseInt(item.dataset.layerIndex, 10);
                 if (!Number.isFinite(targetIndex)) return;
 
-                if (this.app.historyManager) this.app.historyManager.saveHistory();
                 const moved = this.app.layerOrderService?.moveLayerToTopIndex(
                     draggedLayer.kind,
                     draggedLayer.id,
@@ -281,6 +280,7 @@ class ZoneListUI {
                 clearDragClasses();
 
                 if (!moved) return;
+                this.app.commitEdit();
                 this.updateZoneList();
                 if (this.app.updateUI) this.app.updateUI();
             });
@@ -396,7 +396,7 @@ class ZoneListUI {
     syncOverlayTintControls(overlay) {
         if (!overlay || !this.elements?.zoneList) return;
 
-        const row = this.elements.zoneList.querySelector(`.zone-item[data-layer-kind="overlay"][data-layer-id="${overlay.id}"]`);
+        const row = this.elements.zoneList.querySelector(`.zone-item[data-layer-kind="overlay"][data-layer-id="${CSS.escape(overlay.id)}"]`);
         if (!row) return;
 
         const meta = row.querySelector('.profile-tag');
@@ -426,9 +426,7 @@ class ZoneListUI {
      * @returns {string} Escaped text
      */
     escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return Utils.escapeHtml(text);
     }
 
     /**

@@ -196,3 +196,14 @@ test('EnfusionScript export tolerates a zone with no opacity and initialises its
     assert.match(script, /InitZones\(\);/);
     assert.equal((script.match(/\{/g) || []).length, (script.match(/\}/g) || []).length);
 });
+
+test('EnfusionScript export declares the component class Workbench needs', () => {
+    const fs = require('node:fs');
+    const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'js/services/script-generator.js'), 'utf8');
+    const generator = require('node:vm').runInNewContext(`const window = {};${source};ScriptGenerator`);
+    const header = generator.getEnfusionHeader();
+
+    assert.match(header, /\[ComponentEditorProps\([^\n]+\)\]\s*class SCR_ZoneManagerComponentClass: SCR_BaseGameModeComponentClass/);
+    assert.equal(header.match(/ComponentEditorProps/g).length, 1);
+    assert.match(header, /array<ref ZoneDefinition> GetZones\(\)/);
+});

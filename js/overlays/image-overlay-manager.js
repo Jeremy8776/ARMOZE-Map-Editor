@@ -21,7 +21,7 @@ class ImageOverlayManager {
     loadFromStorage() {
         try {
             const data = localStorage.getItem(this.storageKey);
-            return data ? JSON.parse(data) : [];
+            return data ? ProjectSanitizer.overlays(JSON.parse(data)) : [];
         } catch (error) {
             console.warn('Failed to load image overlays from local storage');
             return [];
