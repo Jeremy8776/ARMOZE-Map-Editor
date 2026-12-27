@@ -44,12 +44,17 @@ class ZoneLabelRenderer {
     getLabelFontSize(zone, options = {}) {
         const baseFontSize = this.getBaseLabelFontSize(zone);
         if (options.worldStatic) {
-            return baseFontSize;
+            return baseFontSize * (options.annotationScale || 1);
         }
         return Math.max(
             baseFontSize / this.core.zoom,
             baseFontSize * (Constants?.LABEL_MIN_SIZE_RATIO || 0.7)
         );
+    }
+
+    /** Style pixels per map pixel: the zoom on screen, the annotation scale in an export. */
+    getZoomFactor(options) {
+        return options.worldStatic ? 1 / (options.annotationScale || 1) : this.core.zoom;
     }
 
     getLabelFontFamily(zone) {
@@ -95,7 +100,7 @@ class ZoneLabelRenderer {
 
         const centerX = anchor.x + (zone.labelOffsetX || 0);
         const centerY = anchor.y + (zone.labelOffsetY || 0);
-        const zoomFactor = options.worldStatic ? 1 : this.core.zoom;
+        const zoomFactor = this.getZoomFactor(options);
         const fontSize = this.getLabelFontSize(zone, options);
         const padding = 4 / zoomFactor;
         const radius = 3 / zoomFactor;
@@ -130,7 +135,7 @@ class ZoneLabelRenderer {
     }
 
     drawFloatingLabel(zone, layout, ctx = this.core.ctx, options = {}) {
-        const zoomFactor = options.worldStatic ? 1 : this.core.zoom;
+        const zoomFactor = this.getZoomFactor(options);
         ctx.font = this.getLabelFontString(zone, options);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -175,7 +180,8 @@ class ZoneLabelRenderer {
         const bounds = this.getZoneBounds(zone);
         if (!bounds) return;
 
-        const renderOptions = { ...options, worldStatic: true };
+        // Woven labels are map-sized in the editor too, so they do not scale.
+        const renderOptions = { ...options, worldStatic: true, annotationScale: 1 };
         const fontSize = this.getLabelFontSize(zone, renderOptions);
         ctx.save();
         this.applyZonePath(ctx, zone);
@@ -300,7 +306,7 @@ class ZoneLabelRenderer {
         const text = this.getLabelText(zone);
         if (!text) return;
 
-        const renderOptions = { ...options, worldStatic: true };
+        const renderOptions = { ...options, worldStatic: true, annotationScale: 1 };
         const borderWidth = zone.borderWidth || 3;
         const fontSize = this.getLabelFontSize(zone, renderOptions);
 

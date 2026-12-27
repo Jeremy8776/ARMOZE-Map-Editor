@@ -354,14 +354,29 @@ const UITemplates = {
                             <input type="number" id="mapScale" value="1.0" min="0.0001" step="0.0001" style="flex:1">
                         </div>
                         <p class="modal-hint">Uses Workbench's ground plane: X increases right/east, Z increases up/north, and Y is elevation.</p>
+                        <p class="modal-hint export-warning" id="exportUncalibrated" role="status" hidden>This map is not calibrated. ARMOZE treats 1 pixel as 1 metre until you set the terrain size.</p>
+                        <button class="btn btn-secondary btn-full" id="btnOpenCalibration"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/></svg> Calibrate Coordinate System</button>
+                    </div>
+
+                    <div class="export-settings-glass" id="imageExportSettings" hidden>
+                        <h4>Image</h4>
                         <div class="setting-row">
-                            <label>Image Format</label>
+                            <label for="imageFormat">Image Format</label>
                             <select id="imageFormat" style="flex:1">
                                 <option value="png" selected>PNG</option>
                                 <option value="tiff">TIFF (16-bit friendly)</option>
                             </select>
                         </div>
-                        <button class="btn btn-secondary btn-full" id="btnOpenCalibration"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/></svg> Calibrate Coordinate System</button>
+                        <div class="setting-row">
+                            <label for="annotationMode">Border and Label Size</label>
+                            <select id="annotationMode" style="flex:1">
+                                <option value="readable" selected>Readable on the whole map</option>
+                                <option value="view">Same as my current view</option>
+                                <option value="pixels">Exact image pixels</option>
+                            </select>
+                        </div>
+                        <label class="mod-check-row"><input type="checkbox" id="resizePow2"> Resize to power of two (for Workbench textures)</label>
+                        <p class="modal-hint" id="imageExportSize"></p>
                     </div>
 
                     <div class="export-settings-glass" id="modExportSection" hidden>

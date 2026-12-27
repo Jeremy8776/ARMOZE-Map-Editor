@@ -22,6 +22,13 @@ The editor uses the same ground-plane convention as Enfusion Workbench:
 
 The live cursor readout, selected-zone data, snapping grid, EnfusionScript export, JSON export, and Workbench export all use the same calibrated transform. The Reforger grid automatically shows and snaps to 1 km squares when zoomed out, then switches to 100 m squares when zoomed in; 1 km lines remain emphasized at the detailed level.
 
+ARMOZE warns you before it exports coordinates from a map that is not calibrated, because it then treats 1 pixel as 1 metre. The scale used is written at the top of the script, and in the JSON file.
+
+## Image settings
+
+- **Border and Label Size**: *Readable on the whole map* sizes borders and labels for looking at the full map. *Same as my current view* copies how they look at your current zoom. *Exact image pixels* draws a 3 px border as 3 pixels of the image.
+- **Resize to power of two**: useful for Workbench textures. A map that is not square is stretched, but the texture still lines up when it covers the same area as the map. It is off for Map + Overlay.
+
 ## Exact zone placement
 
 Select a drawn circle, rectangle, line, or polygon and open **Exact Coordinates** in the Zone Inspector. Enter Workbench X/Z values in metres, then choose **Pin to Coordinates**. Circle radius and rectangle dimensions are also entered in metres, so a circle can be placed at `X 1191.721`, `Z 1448.443` with a `1000 m` radius without estimating against the image.

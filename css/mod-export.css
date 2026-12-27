@@ -1,9 +1,16 @@
-/* Send to Mod section of the export window */
+/* Image and Send to Mod sections of the export window */
+#exportModal .export-warning {
+    color: var(--color-danger);
+}
+
+#exportModal .export-warning[hidden],
+#imageExportSettings[hidden],
 #modExportSection[hidden],
 #btnSendToMod[hidden] {
     display: none;
 }
 
+#imageExportSettings,
 #modExportSection {
     margin-top: var(--spacing-lg);
 }

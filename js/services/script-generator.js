@@ -6,11 +6,11 @@ class ScriptGenerator {
     /**
      * Generate EnfusionScript Manager Component
      */
-    static generateEnfusionManager(zones, getEnfusionType, hexToInt, escapeString) {
+    static generateEnfusionManager(zones, getEnfusionType, hexToInt, escapeString, { coordinateSystem, calibrated } = {}) {
         const timestamp = new Date().toISOString();
         let script = `// ============================================
 // ARMOZE Zone Definitions (${timestamp})
-// ============================================\n\n`;
+${this.mapNote(coordinateSystem, calibrated)}// ============================================\n\n`;
 
         script += this.getEnfusionHeader();
         script += zones.map((zone, index) => `        InitZone${index}();\n`).join('');
@@ -20,6 +20,14 @@ class ScriptGenerator {
         });
         script += this.getEnfusionFooter();
         return script;
+    }
+
+    /** Which map scale the numbers below were made with. */
+    static mapNote(coordinateSystem, calibrated) {
+        if (!coordinateSystem) return '';
+        const { scale, originX, originZ } = coordinateSystem;
+        const warning = calibrated ? '' : '\n// WARNING: the map was not calibrated. 1 pixel was treated as 1 metre.';
+        return `// Map scale ${scale} metres per pixel, origin ${originX}, ${originZ}${warning}\n`;
     }
 
     /** One method per zone: Enforce limits the number of instructions in a function. */

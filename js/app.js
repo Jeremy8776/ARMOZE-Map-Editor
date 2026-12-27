@@ -56,6 +56,9 @@ class ZoneEditorApp {
             textureSuffix: document.getElementById('textureSuffix'),
             resizePow2: document.getElementById('resizePow2'),
             baseName: document.getElementById('baseName'),
+            imageExportSettings: document.getElementById('imageExportSettings'),
+            imageExportSize: document.getElementById('imageExportSize'),
+            exportUncalibrated: document.getElementById('exportUncalibrated'),
             btnOpenGridSettings: document.getElementById('btnOpenGridSettings'),
             toolbar: document.querySelector('.toolbar')
         };
@@ -120,6 +123,7 @@ class ZoneEditorApp {
         this.mapBrowserUI = new MapBrowserUI(this);
         this.extractorUI = new MapExtractorUI(this);
         this.contextMenu = new ContextMenu(this);
+        this.exportDialogUI = new ExportDialogUI(this);
         this.modExportUI = new ModExportUI(this);
     }
 
@@ -128,6 +132,7 @@ class ZoneEditorApp {
         this.themedSelect.init();
         this.themedTooltip.init();
         this.windowControls.init();
+        this.exportDialogUI.init();
         this.modExportUI.init();
         this.tabManager.init(this.elements.tabBar);
         this.zoneListUI.init({
@@ -378,18 +383,6 @@ class ZoneEditorApp {
         this.elements.btnSaveProject.addEventListener('click', () => this.projectManager.saveProject());
         this.elements.btnLoadProject.addEventListener('click', () => this.elements.projectInput.click());
         this.elements.projectInput.addEventListener('change', (e) => this.projectManager.handleProjectLoad(e));
-
-        this.elements.btnExport.addEventListener('click', () => this.showExportModal());
-        this.elements.btnCloseExport.addEventListener('click', () => this.hideExportModal());
-        this.elements.btnCancelExport.addEventListener('click', () => this.hideExportModal());
-        this.elements.btnConfirmExport.addEventListener('click', () => this.handleExport());
-        [this.elements.mapScale, this.elements.originX, this.elements.originZ].forEach(input => {
-            input?.addEventListener('change', () => this.applyCoordinateInputs());
-        });
-
-        this.elements.exportModal.addEventListener('click', (e) => {
-            if (e.target === this.elements.exportModal) this.hideExportModal();
-        });
     }
 
     showUploadScreen(keepTabs = false) {
@@ -421,11 +414,8 @@ class ZoneEditorApp {
         else window.open('docs.html', '_blank', 'noopener');
     }
 
-    showExportModal() {
-        this.refreshCoordinateUI();
-        this.elements.exportModal.classList.add('visible');
-    }
-    hideExportModal() { this.elements.exportModal.classList.remove('visible'); }
+    showExportModal() { this.exportDialogUI.show(); }
+    hideExportModal() { this.exportDialogUI.hide(); }
 
     refreshCoordinateUI() {
         const settings = this.coordinateSystem.getSettings();
@@ -433,6 +423,7 @@ class ZoneEditorApp {
         this.elements.originX.value = settings.originX;
         this.elements.originZ.value = settings.originZ;
         this.refreshWorldInfo();
+        this.exportDialogUI?.refreshCalibrationWarning();
         this.sessionRecovery.recordActiveMap();
         const zone = this.zoneManager.getSelectedZone();
         if (zone) this.zonePropertiesUI?.updateZoneDataReadout(zone);
@@ -451,34 +442,6 @@ class ZoneEditorApp {
         const worldDepth = mapHeight * scale;
         el.textContent = `World: ${Math.round(worldWidth)} × ${Math.round(worldDepth)} m`;
         el.title = `${scale.toFixed(4)} metres per pixel`;
-    }
-
-    applyCoordinateInputs() {
-        try {
-            const before = JSON.stringify(this.coordinateSystem.getSettings());
-            this.coordinateSystem.setSettings({
-                scale: parseFloat(this.elements.mapScale.value),
-                originX: parseFloat(this.elements.originX.value),
-                originZ: parseFloat(this.elements.originZ.value)
-            });
-            const tab = this.tabManager.getActiveTab();
-            if (tab && before !== JSON.stringify(this.coordinateSystem.getSettings())) {
-                tab.calibrated = true;
-                this.tabManager.markActiveTabDirty();
-            }
-            return true;
-        } catch (err) {
-            this.notificationService?.showAlert(err.message, { title: 'Coordinate Error', tone: 'danger' });
-            this.refreshCoordinateUI();
-            return false;
-        }
-    }
-
-    handleExport() {
-        if (!this.applyCoordinateInputs()) return;
-        const format = document.querySelector('input[name="exportFormat"]:checked').value;
-        this.exportHandler.export(format, ExportHandler.readSettings(this));
-        this.hideExportModal();
     }
 
     updateUI() {

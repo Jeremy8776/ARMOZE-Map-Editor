@@ -50,7 +50,8 @@ class ModExportUI {
         this.sendButton.disabled = true;
         try {
             if (!this.dir && !await this.chooseFolder()) return;
-            if (!this.app.applyCoordinateInputs()) return;
+            if (!this.app.exportDialogUI.applyCoordinateInputs()) return;
+            if (this.app.exportHandler.isEmpty('all') || !await this.app.exportDialogUI.confirmCoordinates()) return;
             const scripts = this.app.exportHandler.buildModScripts(ExportHandler.readSettings(this.app));
             if (!scripts) return;
             const files = await this.writeScripts(scripts);

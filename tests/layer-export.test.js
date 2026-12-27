@@ -16,10 +16,14 @@ test('image export draws layers bottom first, each zone with its label', () => {
         }
     });
     const context = {
-        window: {}, module: {},
+        module: {},
         Utils: { hexToRgba: color => color },
         document: { createElement: () => ({ getContext: () => ctx }) }
     };
+    context.window = context;
+    for (const file of ['js/services/export-image-options.js', 'js/zones/zone-shape-painter.js']) {
+        vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
+    }
     vm.runInNewContext(`${fs.readFileSync(path.join(__dirname, '../js/zones/zone-export-renderer.js'), 'utf8')}\nmodule.exports = ZoneExportRenderer;`, context);
 
     const line = { id: 'line', visible: true, shape: 'line', color: '#ffffff', x1: 0, y1: 0, x2: 1, y2: 1 };

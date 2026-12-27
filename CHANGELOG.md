@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Extractor**: the three bulk modes no longer wait for keyboard input. Search finds long paths, with either slash direction. Each texture converts to its own image.
 - **Calibration**: saved per map (file name and image size). Older size-only values are suggested, not applied.
 - **Large shapes**: freehand zones with many points no longer make the Workbench plugin too large to compile.
-- **Image export**: follows the layer order shown in the editor.
+- **Image export**: follows the layer order shown in the editor. Borders, line widths and labels are now large enough to read on the whole map, or match your current view. Lines use their own border width.
+- **Image size**: images keep the size of the map. Resizing to a power of two is now a choice, on by default for the overlay texture and off for Map + Overlay, and the window shows the final size.
+- **Uncalibrated maps**: ARMOZE asks before it exports world coordinates from a map that is not calibrated, and notes the map scale in the exported script and JSON. A scale or origin typed in the Export window is now remembered for the map.
 - **Dropdowns**: the dropdown watcher no longer reacts to its own changes, which froze the editor at start on current Chromium.
 - **EnfusionScript export**: declares the matching component class and adds `GetZones()`. The file now compiles in Workbench: `ZoneDefinition` members use `m_` names (`m_sName`, `m_vCenter`, `m_aPoints`), several zones no longer redeclare one variable, and backslashes or line breaks in zone names are handled.
 
