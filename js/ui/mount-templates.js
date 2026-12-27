@@ -9,7 +9,8 @@ document.getElementById('ui-modals').innerHTML = [
     UITemplates.CALIBRATION_MODAL,
     UITemplates.GRID_SETTINGS_MODAL,
     UITemplates.TERRAIN_MODAL,
-    UITemplates.BRIEFING_MODAL
+    UITemplates.BRIEFING_MODAL,
+    UITemplates.TEMPLATES_MODAL
 ].join('');
 
 document.addEventListener('DOMContentLoaded', () => {

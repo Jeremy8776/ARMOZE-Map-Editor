@@ -136,6 +136,7 @@ class ZoneEditorApp {
         this.goToPlace = new GoToPlace(this);
         this.terrainUI = new TerrainUI(this);
         this.briefingUI = new BriefingUI(this);
+        this.templatesUI = new TemplatesUI(this);
     }
 
     init() {
@@ -149,6 +150,7 @@ class ZoneEditorApp {
         this.goToPlace.init();
         this.terrainUI.init();
         this.briefingUI.init();
+        this.templatesUI.init();
         this.tabManager.init(this.elements.tabBar);
         this.zoneListUI.init({
             zoneCount: this.elements.zoneCount,

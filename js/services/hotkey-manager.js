@@ -84,6 +84,10 @@ class HotkeyManager {
                     e.preventDefault();
                     this.app.briefingUI.show();
                     break;
+                case 'n':
+                    e.preventDefault();
+                    this.app.templatesUI.show();
+                    break;
                 case 'j':
                     e.preventDefault();
                     this.app.goToPlace.ask();

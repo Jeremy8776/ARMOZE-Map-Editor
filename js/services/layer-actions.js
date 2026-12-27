@@ -152,6 +152,14 @@ class LayerActions {
         return `Group ${number}`;
     }
 
+    /** `name`, or with a number when another group has it. */
+    freeGroupName(name) {
+        const names = new Set(this.order.getLayers().map(({ item }) => item.group));
+        let number = 1;
+        while (names.has(number > 1 ? `${name} ${number}` : name)) number++;
+        return number > 1 ? `${name} ${number}` : name;
+    }
+
     groupSelected() {
         const ids = this.zones.selectedZoneIds;
         if (ids.length < 2) {

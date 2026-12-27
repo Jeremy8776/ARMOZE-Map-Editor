@@ -96,6 +96,7 @@ This launches the Electron desktop app.
 | Terrain | `H` |
 | Line of sight | `I` |
 | Briefing slides | `B` |
+| Mission templates | `N` |
 | Go to grid reference | `J` |
 | Grid and snap settings | `S` |
 | Fit view | `F` |

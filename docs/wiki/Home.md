@@ -36,6 +36,7 @@ ARMOZE is a desktop-first Electron editor for building tactical map overlays and
 | Terrain | `H` |
 | Line of sight | `I` |
 | Briefing slides | `B` |
+| Mission templates | `N` |
 | Select all | `Ctrl + A` |
 | Group, ungroup | `Ctrl + G`, `Ctrl + Shift + G` |
 | Lock, unlock | `Ctrl + L` |

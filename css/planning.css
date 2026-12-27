@@ -173,3 +173,36 @@
     min-height: 0;
     overflow-y: auto;
 }
+
+/* Mission templates */
+.modal.templates-modal {
+    width: min(860px, 94vw);
+    max-width: none;
+}
+
+.templates-body {
+    display: flex;
+    gap: var(--spacing-lg);
+}
+
+.templates-options {
+    flex: 0 0 300px;
+}
+
+.templates-preview {
+    flex: 1;
+    min-width: 0;
+}
+
+#templatePreview {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-primary);
+}
+
+#templateProblem {
+    min-height: 18px;
+    margin-top: var(--spacing-sm);
+    color: var(--color-danger);
+}

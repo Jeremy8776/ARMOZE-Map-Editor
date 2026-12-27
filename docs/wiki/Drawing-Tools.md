@@ -57,6 +57,19 @@
 - Or type X and Z in metres with a comma: `4850, 6210`
 - The map must be calibrated
 
+## Mission templates (`N`)
+
+| Template | What you get |
+| --- | --- |
+| Conflict | Two main bases with protected spawns, and capture points in a zigzag between them |
+| Capture and Hold | One area to hold, and two or three teams at the same distance from it |
+| Shrinking Play Area | Circles that get smaller, each inside the last. The centre can move at random |
+
+- The layout goes in the middle of your current view, moved so it fits on the map. The window shows it before you add it
+- Sizes start from the size of the map. On a map that is not calibrated they are in pixels
+- Everything is a normal zone or marker in one layer group. All of it is selected, so you can drag it into place at once. One undo removes it
+- Spawns and capture points have a game prefab, so the Workbench plugin places them. The rules of the game mode are not included: ARMOZE places the areas and entities, and your mod decides what they do
+
 ## Terrain
 
 1. In the World Editor, open the Terrain Tool and choose **Export height map**. ASC is best, because it holds real heights. A 16-bit PNG also works, but ARMOZE then asks for the lowest and highest point

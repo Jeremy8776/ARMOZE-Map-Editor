@@ -109,5 +109,34 @@ Object.assign(UITemplates, {
                 </div>
             </div>
         </div>
+    `,
+
+    TEMPLATES_MODAL: `
+        <div class="modal-overlay" id="templatesModal">
+            <div class="modal planning-modal templates-modal">
+                <div class="modal-header">
+                    <h2><i data-lucide="layout-template"></i> Mission Templates</h2>
+                    <button class="modal-close" id="btnCloseTemplates" aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body templates-body">
+                    <div class="templates-options">
+                        <div class="setting-row">
+                            <label for="templateType">Template</label>
+                            <select id="templateType"></select>
+                        </div>
+                        <p class="modal-hint" id="templateDescription"></p>
+                        <div id="templateOptions"></div>
+                    </div>
+                    <div class="templates-preview">
+                        <canvas id="templatePreview" width="460" height="460" aria-label="Preview of the template on the map"></canvas>
+                        <p class="modal-hint export-warning" id="templateProblem" role="status"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-reset" id="btnCancelTemplate">Cancel</button>
+                    <button class="btn btn-primary" id="btnApplyTemplate">Add to Map</button>
+                </div>
+            </div>
+        </div>
     `
 });
