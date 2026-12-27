@@ -349,8 +349,7 @@ class ZoneEditorApp {
             const world = this.coordinateSystem.mapToWorld({ x, y });
             this.elements.coordX.textContent = Utils.formatCoord(world.x);
             this.elements.coordY.textContent = Utils.formatCoord(world.z);
-            const calibrated = !TabManager.isUncalibrated(this.coordinateSystem.getSettings());
-            this.elements.coordGrid.textContent = (calibrated && MapMeasure.formatGrid(world)) || '-';
+            this.elements.coordGrid.textContent = (this.tabManager.isCalibrated() && MapMeasure.formatGrid(world)) || '-';
             this.terrainUI?.showHeight({ x, y });
         };
 
@@ -372,7 +371,7 @@ class ZoneEditorApp {
             const toolState = this.toolManager.getCurrentDrawState();
             this.renderer.drawSnapPreview(toolState.snapPreview);
             this.renderer.drawSelectionBox(toolState.selectionBox);
-            this.measureRenderer.drawMeasurement(toolState.measurement);
+            this.measureRenderer.drawMeasurement(toolState.measurement, MapMeasure.unit(this.tabManager.isCalibrated()));
             this.sightRenderer.draw(toolState.sight);
             this.measureRenderer.drawMark();
             this.renderer.drawCurrentShape(
@@ -425,6 +424,7 @@ class ZoneEditorApp {
             this.imageOverlayManager.setOverlays([], { persist: true, keepSelection: false });
             this.layerOrderService.ensureLayerOrders({ persist: true });
             this.historyManager.clear();
+            this.sessionRecovery?.forgetSession();
         } else {
             this.elements.canvas.classList.remove('visible');
             this.imageOverlayManager.selectOverlay(null, { render: false });
@@ -461,7 +461,7 @@ class ZoneEditorApp {
         if (!el) return;
         const { mapWidth, mapHeight } = this.core;
         const { scale } = this.coordinateSystem.getSettings();
-        const isCalibrated = this.core.mapImage && Number.isFinite(scale) && scale > 0 && scale !== 1;
+        const isCalibrated = this.core.mapImage && this.tabManager.isCalibrated();
         el.hidden = !isCalibrated;
         if (!isCalibrated) return;
         const worldWidth = mapWidth * scale;

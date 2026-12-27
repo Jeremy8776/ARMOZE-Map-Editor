@@ -11,11 +11,10 @@ class MeasureRenderer {
         this.labelUtils = new ZoneLabelUtils(canvasCore);
     }
 
-    drawMeasurement(measurement) {
+    drawMeasurement(measurement, unit = 'm') {
         if (!measurement || measurement.points.length < 1) return;
         const { ctx } = this.core;
         const settings = this.core.coordinateSystem.getSettings();
-        const unit = MapMeasure.unit(settings);
         const { closed } = measurement;
         const points = closed ? [...measurement.points, measurement.points[0]] : measurement.points;
         const screen = points.map(({ x, y }) => this.core.mapToScreen(x, y));

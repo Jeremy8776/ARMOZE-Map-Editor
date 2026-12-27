@@ -8,6 +8,8 @@ class BriefingRenderer {
     static get INK() { return '#14181d'; }
     static get MUTED() { return '#5b6570'; }
     static get FONT() { return '"Inter", "Segoe UI", sans-serif'; }
+    /** Scale bar and north arrow, at the bottom of the side panel. */
+    static get SCALE_HEIGHT() { return 66; }
 
     constructor(app) {
         this.app = app;
@@ -95,7 +97,7 @@ class BriefingRenderer {
     }
 
     get isCalibrated() {
-        return !TabManager.isUncalibrated(this.app.coordinateSystem.getSettings());
+        return this.app.tabManager.isCalibrated();
     }
 
     /** Lines as {position, label} for both directions, in slide units. Empty without a scale. */
@@ -175,20 +177,23 @@ class BriefingRenderer {
     }
 
     drawNotes(ctx, notes, panel, top, bottom, legendRows) {
-        const LINE = 21;
         let y = this.heading(ctx, 'Notes', panel.x, top);
-        // Leave the legend room for a few rows.
-        const limit = bottom - (legendRows ? 40 + Math.min(legendRows, 5) * BriefingLayout.LEGEND_ROW : 0);
         ctx.font = `400 15px ${BriefingRenderer.FONT}`;
         const lines = BriefingLayout.wrap(notes, panel.width, value => ctx.measureText(value).width);
-        const room = Math.max(1, Math.floor((limit - y) / LINE));
+        const room = Math.max(1, this.noteRoom(bottom - top, legendRows));
         const shown = lines.slice(0, room);
         if (lines.length > room) shown[room - 1] = `${shown[room - 1]} …`;
         for (const line of shown) {
             this.text(ctx, line, panel.x, y + 14, { size: 15 });
-            y += LINE;
+            y += BriefingLayout.NOTE_ROW;
         }
         return y + 18;
+    }
+
+    /** Note lines under the heading, with room left for a few legend rows. */
+    noteRoom(height, legendRows) {
+        const legend = legendRows ? 40 + Math.min(legendRows, 5) * BriefingLayout.LEGEND_ROW : 0;
+        return Math.floor((height - 26 - legend) / BriefingLayout.NOTE_ROW);
     }
 
     /** How many note lines fit is not known until drawing, so the window can ask. */
@@ -202,8 +207,7 @@ class BriefingRenderer {
         ctx.font = `400 15px ${BriefingRenderer.FONT}`;
         const lines = BriefingLayout.wrap(slide.notes, frames.panel.width, value => ctx.measureText(value).width).length;
         ctx.restore();
-        const reserved = legendRows ? 40 + Math.min(legendRows, 5) * BriefingLayout.LEGEND_ROW : 0;
-        return 26 + lines * 21 <= frames.panel.height - 92 - reserved;
+        return lines <= this.noteRoom(frames.panel.height - BriefingRenderer.SCALE_HEIGHT, legendRows);
     }
 
     drawLegend(ctx, legend, panel, top, bottom) {
@@ -238,7 +242,7 @@ class BriefingRenderer {
     /** Scale bar, grid size and north arrow at the bottom. @returns {number} top of what it drew */
     drawScale(ctx, panel, map, view) {
         const base = panel.y + panel.height;
-        const top = base - 66;
+        const top = base - BriefingRenderer.SCALE_HEIGHT;
         this.drawNorth(ctx, panel.x + panel.width - 14, base - 28);
         if (!this.isCalibrated) {
             this.text(ctx, 'Map not calibrated: no scale or grid.', panel.x, base - 4, { size: 13, color: BriefingRenderer.MUTED, width: panel.width - 40 });

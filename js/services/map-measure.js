@@ -45,15 +45,13 @@ const MapMeasure = {
         }, 0)) / 2;
     },
 
-    /** Metres and mil for a calibrated map. Without a scale there are only pixels. */
-    unit(settings) {
-        return TabManager.isUncalibrated(settings) ? 'px' : 'm';
+    /** Without a calibration there are only pixels. */
+    unit(isCalibrated) {
+        return isCalibrated ? 'm' : 'px';
     },
 
     /** Size of a zone in words, or '' for a marker. */
-    describeZone(zone, settings) {
-        const { scale } = settings;
-        const unit = this.unit(settings);
+    describeZone(zone, { scale }, unit = 'm') {
         const text = (length, area) => (area === undefined
             ? `Length: ${this.formatDistance(length * scale, unit)}`
             : `Area: ${this.formatArea(area * scale * scale, unit)}, edge ${this.formatDistance(length * scale, unit)}`);

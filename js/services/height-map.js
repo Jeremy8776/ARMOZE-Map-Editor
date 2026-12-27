@@ -113,6 +113,10 @@ class HeightMap {
         HeightMap.checkSize(ncols, nrows);
         const noData = header.nodata_value ?? -9999;
 
+        // The header decides how much memory is reserved, so check it against the file:
+        // each height takes at least one digit and one space.
+        const most = Math.ceil((bytes.length - position) / 2);
+        if (most < ncols * nrows) throw new Error(`The height map stops early: at most ${most} of ${ncols * nrows} heights are there.`);
         const values = new Float32Array(ncols * nrows);
         for (let index = 0; index < values.length; index++) {
             const token = next();

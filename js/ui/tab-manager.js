@@ -70,10 +70,10 @@ class TabManager {
      * @param {HTMLImageElement} image - The map image
      * @param {Array} zones - Optional array of zones to load
      * @param {Array} overlays - Optional array of overlays to load
-     * @param {Object} options - coordinateSystem, briefing and dirty state of that content
+     * @param {Object} options - coordinateSystem (calibrated: true when 1 m per pixel is its real scale), briefing and dirty state of that content
      */
-    createTab(name, image, zones = [], overlays = [], { coordinateSystem = null, dirty = false, briefing } = {}) {
-        const calibrated = !!coordinateSystem && !TabManager.isUncalibrated(coordinateSystem);
+    createTab(name, image, zones = [], overlays = [], { coordinateSystem = null, calibrated: isKnown = false, dirty = false, briefing } = {}) {
+        const calibrated = !!coordinateSystem && (isKnown || !TabManager.isUncalibrated(coordinateSystem));
         const newTab = {
             id: Utils.generateId('tab'),
             name: name,
@@ -95,6 +95,12 @@ class TabManager {
         this.switchToTab(this.tabs.length - 1);
     }
 
+    /** One metre per pixel is also a real scale, so the settings alone cannot tell. */
+    isCalibrated() {
+        return !!this.getActiveTab()?.calibrated || !TabManager.isUncalibrated(this.app.coordinateSystem.getSettings());
+    }
+
+    /** The settings are the ones a map starts with. For the open map, use isCalibrated. */
     static isUncalibrated(settings) {
         return settings.scale === 1 && !settings.originX && !settings.originZ;
     }
@@ -185,6 +191,9 @@ class TabManager {
         }
 
         if (this.activeTabIndex !== -1) this.saveCurrentTabState();
+        // A half-drawn shape, a measurement or a mark has the pixels of the other map.
+        this.app.toolManager?.cancelOperation?.();
+        this.app.goToPlace?.clearMark();
 
         this.activeTabIndex = index;
         const tab = this.tabs[index];

@@ -212,3 +212,21 @@ test('locks and groups are saved with zones and images, and bad values are dropp
     manager.deleteOverlay(overlay.id);
     assert.deepEqual(plain(manager.serializeOverlays().map(({ x, locked, group }) => [x, locked, group])), [[1, true, 'North']]);
 });
+
+test('Shift on the corner of a selected image still resizes it freely', async () => {
+    const { app, drag } = await editorWithTool();
+    app.imageOverlayManager.setOverlays([{ id: 'img', name: 'Logo', sourceType: 'image', src: 'data:image/png;base64,AAAA', x: 100, y: 100, width: 100, height: 100, visible: true, opacity: 1, rotation: 0 }]);
+    app.imageOverlayManager.selectOverlay('img');
+    drag([200, 200], [300, 220], { shiftKey: true });
+    const { width, height } = app.imageOverlayManager.getSelectedOverlay();
+    assert.deepEqual([Math.round(width), Math.round(height)], [200, 120]);
+});
+
+test('a colour written in capitals is not a change', async () => {
+    const { app, rect } = await editorWithTool();
+    const a = rect('A', 0, 0, 10, 10, { color: '#111111' });
+    const b = rect('B', 50, 0, 10, 10, { color: '#AABBCC' });
+    app.zoneManager.selectZones([a.id, b.id]);
+    app.zoneManager.updateSelection({ color: '#aabbcc', borderWidth: 9 });
+    assert.deepEqual([app.zoneManager.getZone(a.id).color, app.zoneManager.getZone(a.id).borderWidth], ['#111111', 9]);
+});

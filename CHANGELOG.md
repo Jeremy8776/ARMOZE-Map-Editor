@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Line of sight**: press `I`, then click an observer and a target. The line shows what the ground hides, with a side view of it. The top bar shows the ground height under the pointer.
 - **Mission templates**: press `N` for a ready-made Conflict, capture and hold, or shrinking play area layout. Set the size, number of points or teams, and direction, and see it on the map before you add it. It arrives as one layer group of normal zones and markers, with spawn and capture point prefabs chosen.
 - **Briefing slides**: press `B` and add a slide for each phase, or one for each layer group. A slide has a title, notes, legend, scale bar, grid with map references and a north arrow. Save all slides as a PDF, or one as a PNG. The briefing is saved in the project.
-- **Overlay on the in-game map**: press `O` to put your visible zones on the 2D map of your mod, at the calibrated position. There is no image to save or import. Press it again and the new overlay replaces the old one, even while Workbench is open. ARMOZE asks before it replaces an image it did not make.
+- **Overlay on the in-game map**: press `O` to put your visible zones on the 2D map of your mod, at the calibrated position. There is no image to save or import. Press it again and the new overlay replaces the old one, even while Workbench is open. ARMOZE asks before it replaces an image it did not make. Several mods with an overlay can be loaded together.
 - **Read Zones from Workbench**: triggers and shapes you moved, resized or added in the World Editor come back onto the map, as one undo step. Your own triggers and shapes stay linked, so sending zones again updates them in place. The terrain size in Workbench can calibrate the map.
 - **Workbench plugin**: now available. Running it again updates its own entities and removes deleted zones instead of adding duplicates. Everything else in the world is left alone.
 
@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Unsaved work**: closing a tab or the window, or restarting to update, asks first, and still asks if the update installer fails to start. Documentation opens in its own window. The unsaved marker clears only after the project file is written.
 - **Recovery**: a project loaded before its map is kept when the map opens. Work from the last session returns to its own map, and ARMOZE asks before adding it to a different one.
 - **Extractor**: the three bulk modes no longer wait for keyboard input. Search finds long paths, with either slash direction. Each texture converts to its own image.
-- **Calibration**: saved per map (file name and image size). Older size-only values are suggested, not applied.
+- **Calibration**: saved per map (file name and image size). Older size-only values are suggested, not applied. A map of exactly 1 m per pixel now counts as calibrated, and the project file remembers it.
 - **Large shapes**: freehand zones with many points no longer make the Workbench plugin too large to compile.
 - **Image export**: follows the layer order shown in the editor. Borders, line widths and labels are now large enough to read on the whole map, or match your current view. Lines use their own border width.
 - **Image size**: images keep the size of the map. Resizing to a power of two is now a choice, on by default for the overlay texture and off for Map + Overlay, and the window shows the final size.

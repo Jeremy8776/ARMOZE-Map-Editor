@@ -45,6 +45,10 @@ class SelectTool {
 
     onDown(mapPos, event = null) {
         if (event?.shiftKey || event?.ctrlKey || event?.metaKey) {
+            // Shift on a corner of the selected image is a free resize, not a selection.
+            const { imageOverlayManager: images } = this;
+            if (event.shiftKey && images?.selectedOverlayId && images.findHandleAtPoint(mapPos, this.core.zoom) !== -1
+                && this.overlayTransforms.handlePointerDown(mapPos)) return;
             if (!this.gestures.toggleAt(mapPos)) this.gestures.startBox(mapPos, [...this.manager.selectedZoneIds]);
             return;
         }

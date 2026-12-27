@@ -127,7 +127,7 @@ class TerrainService {
 
     /** Slopes and sight lines compare heights with distances, so they need a true scale. */
     get hasScale() {
-        return !TabManager.isUncalibrated(this.app.coordinateSystem.getSettings());
+        return this.app.tabManager.isCalibrated();
     }
 
     lineOfSight(from, to) {

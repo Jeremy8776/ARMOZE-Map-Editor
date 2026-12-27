@@ -560,8 +560,9 @@ class ZoneInspectorShell {
             const rotation = zone.rotation ?? 0;
             return `Position: (${x.toFixed(1)}, ${y.toFixed(1)})<br>Size: ${width.toFixed(1)} x ${height.toFixed(1)}<br>Rotation: ${rotation.toFixed(1)} deg`;
         }
-        const size = MapMeasure.describeZone(zone, this.ui.app.coordinateSystem.getSettings());
-        return [size, this.formatZonePlace(this.ui.app.coordinateSystem.transformZone(zone))].filter(Boolean).join('<br>');
+        const { coordinateSystem, tabManager } = this.ui.app;
+        const size = MapMeasure.describeZone(zone, coordinateSystem.getSettings(), MapMeasure.unit(tabManager.isCalibrated()));
+        return [size, this.formatZonePlace(coordinateSystem.transformZone(zone))].filter(Boolean).join('<br>');
     }
 
     /** @param {Object} zone already in world coordinates */

@@ -138,7 +138,7 @@ function service({ calibrated = true, world = null, saved = null } = {}) {
     const tab = { image: { width: 100, height: 100 }, sourceName: 'm.png', calibrated };
     const core = { mapWidth: 100, mapHeight: 100, zoom: 1, requestRender() {} };
     const store = { saved, async load() { return this.saved; }, async save(key, value) { this.saved = value; }, async remove() { this.saved = null; } };
-    const app = { core, requestRender() {}, tabManager: { getActiveTab: () => tab } };
+    const app = { core, requestRender() {}, tabManager: { getActiveTab: () => tab, isCalibrated: () => tab.calibrated } };
     app.coordinateSystem = new context.CoordinateSystemService(core);
     if (calibrated) app.coordinateSystem.setSettings({ scale: 2, originX: 1000, originZ: 0 });
     const map = grid(10, 10, x => x);
@@ -204,4 +204,17 @@ test('the sight tool takes an observer, then a target, then starts again', () =>
     assert.equal(tool.sight.to.x, 60);
     tool.onDown({ x: 5, y: 5 });
     assert.deepEqual(plain([tool.from, tool.to]), [{ x: 5, y: 5 }, null]);
+});
+
+test('a small file that claims a huge grid is refused before memory is reserved', () => {
+    const sizes = [];
+    const real = vm.runInContext('Float32Array', context);
+    const bytes = asc([[1, 2]], { ncols: 16000, nrows: 16000 });
+    context.Float32Array = class extends real { constructor(size) { sizes.push(size); super(1); } };
+    try {
+        assert.throws(() => HeightMap.parseAsc(new Uint8Array(bytes)), /stops early/);
+    } finally {
+        context.Float32Array = real;
+    }
+    assert.deepEqual(sizes, []);
 });

@@ -21,7 +21,7 @@ class GoToPlace {
     async ask() {
         const { app } = this;
         if (!app.core.mapImage) return;
-        if (TabManager.isUncalibrated(app.coordinateSystem.getSettings())) {
+        if (!app.tabManager.isCalibrated()) {
             app.notificationService.showToast('Calibrate the map first. Grid references need its real size.', 'error');
             return;
         }

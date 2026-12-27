@@ -114,3 +114,27 @@ test('the PDF has a correct index and one page for each slide', () => {
 test('file names are safe on Windows', () => {
     assert.deepEqual([BriefingUI.fileName('Op: A/B. ', '.pdf'), BriefingUI.fileName('', '.pdf')], ['Op A B.pdf', 'briefing.pdf']);
 });
+
+test('the warning about long notes agrees with what is drawn', () => {
+    vm.runInContext(fs.readFileSync(path.join(root, 'js/ui/briefing-renderer.js'), 'utf8'), context);
+    const drawn = [];
+    const ctx = { save() {}, restore() {}, measureText: text => ({ width: text.length }), fillText: text => drawn.push(text) };
+    const renderer = new context.BriefingRenderer({ core: { ctx, mapWidth: 100, mapHeight: 100 } });
+    const { panel } = BriefingLayout.frames('screen', { x: 0, y: 0, width: 100, height: 100 });
+    for (const legendRows of [0, 3, 9]) {
+        renderer.legendZones = () => [];
+        const { legend } = BriefingLayout;
+        BriefingLayout.legend = () => Array(legendRows).fill({});
+        const fits = [];
+        for (let count = 1; count < 40; count++) {
+            const notes = Array(count).fill('x').join('\n');
+            drawn.length = 0;
+            renderer.drawNotes(ctx, notes, panel, panel.y, panel.y + panel.height - context.BriefingRenderer.SCALE_HEIGHT, legendRows);
+            const isWhole = !drawn.at(-1).includes('…');
+            assert.equal(renderer.notesFit({ notes }, 'screen'), isWhole, `${count} lines, ${legendRows} legend rows`);
+            fits.push(isWhole);
+        }
+        BriefingLayout.legend = legend;
+        assert.ok(fits[0] && !fits.at(-1));
+    }
+});

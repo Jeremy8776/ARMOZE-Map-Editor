@@ -235,3 +235,108 @@ test('Restart & Install asks before it calls the installer, and guards again if 
     service.setUpdateError('No update filepath provided');
     assert.equal(editor.app.unsavedWorkGuard.approved, false);
 });
+
+const BRIEFING = { title: 'Op', slides: [{ title: 'One', notes: '', layers: [], view: null }] };
+const titles = editor => Array.from(editor.app.tabManager.getActiveTab().briefing?.slides || [], slide => slide.title);
+
+test('a briefing goes with its zones onto another map, and its slides still find them', async () => {
+    const first = createEditor();
+    await first.openMap('a.png');
+    const { id } = first.addZone('One');
+    first.app.tabManager.getActiveTab().briefing = { title: 'Op', slides: [{ title: 'New', notes: '', layers: [id], view: null }] };
+    first.app.commitEdit();
+    first.app.sessionRecovery.recordActiveMap();
+
+    const later = createEditor({ storage: first.storage, answers: [true] });
+    await later.openMap('b.png', 200, 200);
+    assert.deepEqual(titles(later), ['New']);
+
+    // Slides already on the map stay, and a clashing layer ID follows its zone.
+    const { app } = later;
+    const work = { zones: [{ ...app.zoneManager.getZones()[0], name: 'Copy' }], overlays: [], briefing: { title: 'X', slides: [{ title: 'Added', notes: '', layers: [id], view: null }] } };
+    app.sessionRecovery.addToTab(app.tabManager.getActiveTab().id, work);
+    assert.deepEqual(titles(later), ['New', 'Added']);
+    const { briefing } = app.tabManager.getActiveTab();
+    assert.equal(briefing.title, 'Op');
+    const copy = app.zoneManager.getZones().find(zone => zone.name === 'Copy');
+    assert.notEqual(copy.id, id);
+    assert.deepEqual([...briefing.slides[1].layers], [copy.id]);
+});
+
+test('a briefing without zones is saved, restored, and not replaced without a question', async () => {
+    const files = [];
+    const editor = createEditor({ electronAPI: { saveProjectFile: async json => { files.push(JSON.parse(json)); return { saved: true }; } } });
+    await editor.openMap('a.png');
+    editor.app.tabManager.getActiveTab().briefing = BRIEFING;
+    editor.app.sessionRecovery.recordActiveMap();
+    await editor.app.projectManager.saveProject();
+    assert.equal(files[0]?.briefing.title, 'Op');
+    await editor.loadProject({ zones: [circle('Z')] });
+    assert.deepEqual([editor.asked.length, titles(editor)], [1, ['One']]);
+
+    const later = createEditor({ storage: { ...editor.storage } });
+    await later.openMap('a.png');
+    assert.deepEqual(titles(later), ['One']);
+
+    const project = createEditor();
+    await project.loadProject({ zones: [], briefing: BRIEFING });
+    await project.openMap('any.png');
+    assert.deepEqual(titles(project), ['One']);
+});
+
+test('a briefing the user closed without saving does not come back', async () => {
+    const first = createEditor();
+    await first.openMap('a.png');
+    first.app.tabManager.getActiveTab().briefing = BRIEFING;
+    first.app.tabManager.markActiveTabDirty();
+
+    const editor = createEditor({ storage: first.storage, answers: [true] });
+    await editor.openMap('a.png');
+    assert.deepEqual(titles(editor), ['One']);
+    await editor.app.tabManager.closeTab(0);
+    await editor.openMap('a.png');
+    assert.deepEqual(titles(editor), [], 'same session');
+    await editor.app.tabManager.closeTab(0);
+    const later = createEditor({ storage: editor.storage });
+    await later.openMap('a.png');
+    assert.deepEqual(titles(later), [], 'after a restart');
+});
+
+test('a map of exactly one metre per pixel counts as calibrated once the user says so', async () => {
+    const files = [];
+    const editor = createEditor({ electronAPI: { saveProjectFile: async json => { files.push(JSON.parse(json)); return { saved: true }; } } });
+    await editor.openMap('a.png');
+    const { app } = editor;
+    editor.addZone();
+    assert.equal(app.tabManager.isCalibrated(), false);
+    app.calibrationService.adopt({ scale: 1, originX: 0, originZ: 0 });
+    assert.equal(app.tabManager.isCalibrated(), true);
+    app.refreshWorldInfo();
+    assert.equal(app.elements.worldInfo.textContent, 'World: 100 × 100 m');
+    await app.projectManager.saveProject();
+
+    for (const mapFirst of [true, false]) {
+        const other = createEditor();
+        if (mapFirst) await other.openMap('a.png');
+        await other.loadProject(files[0]);
+        if (!mapFirst) await other.openMap('a.png');
+        assert.equal(other.app.tabManager.isCalibrated(), true, 'saved in the project');
+    }
+    const old = createEditor();
+    await old.openMap('a.png');
+    await old.loadProject({ ...files[0], calibrated: undefined });
+    assert.equal(old.app.tabManager.isCalibrated(), false, 'an older project does not say');
+});
+
+test('a half-drawn shape or measurement does not move to another map', async () => {
+    const editor = createEditor();
+    await editor.openMap('a.png');
+    await editor.openMap('b.png');
+    const cleared = [];
+    editor.app.toolManager.cancelOperation = () => cleared.push('tool');
+    editor.app.goToPlace = { clearMark: () => cleared.push('mark') };
+    editor.app.tabManager.switchToTab(0);
+    assert.deepEqual(cleared, ['tool', 'mark']);
+    editor.app.tabManager.switchToTab(0);
+    assert.equal(cleared.length, 2, 'the open tab keeps them');
+});

@@ -16,6 +16,7 @@ const BriefingLayout = {
         screen: { label: 'Screen (16:9)', height: 720 },
         a4: { label: 'A4 landscape', height: 905 }
     },
+    NOTE_ROW: 21,
     LEGEND_ROW: 24,
 
     /** The map frame takes the shape of the map part it shows, within limits. The side panel gets the rest. */

@@ -31,7 +31,7 @@ test('sizes use metres, then kilometres, and pixels without a scale', () => {
     assert.deepEqual([5.25, 412.4, 2345].map(value => MapMeasure.formatDistance(value)), ['5.3 m', '412 m', '2.35 km']);
     assert.deepEqual([12500, 2500000].map(value => MapMeasure.formatArea(value)), ['12,500 m²', '2.50 km²']);
     assert.equal(MapMeasure.formatDistance(2345, 'px'), '2345 px');
-    assert.equal(MapMeasure.unit({ scale: 1, originX: 0, originZ: 0 }), 'px');
+    assert.deepEqual([MapMeasure.unit(true), MapMeasure.unit(false)], ['m', 'px']);
 });
 
 test('a zone is described by its real area and edge, a path by its length', () => {
@@ -43,6 +43,7 @@ test('a zone is described by its real area and edge, a path by its length', () =
     assert.equal(describe({ shape: 'polyline', points }), 'Length: 140 m');
     assert.equal(describe({ shape: 'line', x1: 0, y1: 0, x2: 3, y2: 4 }), 'Length: 10 m');
     assert.equal(describe({ shape: 'marker', cx: 0, cy: 0 }), '');
+    assert.equal(MapMeasure.describeZone({ shape: 'line', x1: 0, y1: 0, x2: 3, y2: 4 }, { scale: 1 }, 'px'), 'Length: 5.0 px');
 });
 
 test('grid references of 4 to 10 digits and typed coordinates are read', () => {

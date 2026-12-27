@@ -25,11 +25,17 @@ const ZoneStyle = {
         return value ?? this.DEFAULTS[field];
     },
 
+    /** A project file can hold #AABBCC, and the colour inputs write #aabbcc. */
+    isSame(a, b) {
+        const plain = value => (/^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value);
+        return plain(a) === plain(b);
+    },
+
     /** The look of `next` where it differs from `zone`. Choosing a profile sets all of it. */
     changes(zone, next) {
         const fields = Object.keys(this.DEFAULTS).filter(field => field in next);
         const newProfile = 'profileId' in next && next.profileId !== 'custom' && next.profileId !== zone.profileId;
-        const changed = newProfile ? fields : fields.filter(field => next[field] !== this.value(zone, field));
+        const changed = newProfile ? fields : fields.filter(field => !this.isSame(next[field], this.value(zone, field)));
         const result = Object.fromEntries(changed.map(field => [field, next[field]]));
         for (const [field, source] of Object.entries(this.FOLLOWS)) {
             if (source in result && field in next) result[field] = next[field];
