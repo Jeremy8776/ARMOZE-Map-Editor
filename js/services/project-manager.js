@@ -12,7 +12,8 @@ class ProjectManager {
         return {
             zones: ProjectSanitizer.zones(projectData.zones),
             overlays: ProjectSanitizer.overlays(projectData.overlays),
-            coordinateSystem: ProjectSanitizer.coordinateSystem(projectData.coordinateSystem)
+            coordinateSystem: ProjectSanitizer.coordinateSystem(projectData.coordinateSystem),
+            briefing: BriefingModel.clean(projectData.briefing)
         };
     }
 
@@ -32,7 +33,8 @@ class ProjectManager {
             created: new Date().toISOString(),
             zones: zones,
             overlays: overlays,
-            coordinateSystem: this.app.coordinateSystem.getSettings()
+            coordinateSystem: this.app.coordinateSystem.getSettings(),
+            briefing: BriefingModel.clean(this.app.tabManager?.getActiveTab()?.briefing)
         };
 
         const json = JSON.stringify(projectData, null, 2);
@@ -102,7 +104,8 @@ class ProjectManager {
                 if (tab) tab.calibrated = !TabManager.isUncalibrated(normalizedProject.coordinateSystem);
             }
             // With no map open yet, the next map picks this project up.
-            if (!tab) this.app.sessionRecovery.noteProjectLoaded(normalizedProject.coordinateSystem);
+            if (!tab) this.app.sessionRecovery.noteProjectLoaded(normalizedProject.coordinateSystem, normalizedProject.briefing);
+            else tab.briefing = normalizedProject.briefing;
             this.app.imageOverlayManager.setOverlays(normalizedProject.overlays, { persist: true, keepSelection: false });
             this.app.layerOrderService?.ensureLayerOrders({ persist: true });
             this.app.zoneManager.saveToStorage();

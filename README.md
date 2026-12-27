@@ -95,6 +95,7 @@ This launches the Electron desktop app.
 | Measure tool | `K` |
 | Terrain | `H` |
 | Line of sight | `I` |
+| Briefing slides | `B` |
 | Go to grid reference | `J` |
 | Grid and snap settings | `S` |
 | Fit view | `F` |

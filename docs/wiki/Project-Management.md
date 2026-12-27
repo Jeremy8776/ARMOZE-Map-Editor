@@ -8,6 +8,7 @@ That project file preserves:
 
 - Current zones
 - Zone styling state
+- Briefing slides
 - Map foundation settings relevant to the session
 
 ## Load Project

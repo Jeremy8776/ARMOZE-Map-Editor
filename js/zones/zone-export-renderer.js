@@ -25,18 +25,25 @@ class ZoneExportRenderer {
         ctx.clearRect(0, 0, this.core.mapWidth, this.core.mapHeight);
 
         const unit = ExportImageOptions.annotationScale(settings.annotationMode, this.core);
-        if (settings.includeMap) {
-            ctx.drawImage(this.core.mapImage, 0, 0, this.core.mapWidth, this.core.mapHeight);
-            this.drawTerrain?.(ctx, unit);
-        }
-
-        const metresPerPixel = this.core.coordinateSystem?.getSettings().scale;
+        if (settings.includeMap) this.paintMap(ctx, unit);
 
         // Same order as the editor: bottom layer first, each zone with its label.
-        const layers = this.getLayers?.() || [
+        this.paintLayers(ctx, unit, this.getLayers?.() || [
             ...this.manager.getZones().map(item => ({ kind: 'zone', item })),
             { kind: 'overlay' }
-        ];
+        ]);
+        return exportCanvas;
+    }
+
+    /** The map and its terrain, in map pixels. `part` limits terrain to what will be seen. */
+    paintMap(ctx, unit, part) {
+        ctx.drawImage(this.core.mapImage, 0, 0, this.core.mapWidth, this.core.mapHeight);
+        this.drawTerrain?.(ctx, unit, part);
+    }
+
+    /** Layers in map pixels, first one at the bottom. */
+    paintLayers(ctx, unit, layers) {
+        const metresPerPixel = this.core.coordinateSystem?.getSettings().scale;
         for (const layer of layers) {
             if (layer.kind === 'overlay') {
                 this.drawImageOverlays(ctx, {
@@ -52,7 +59,6 @@ class ZoneExportRenderer {
                 ctx.restore();
             }
         }
-        return exportCanvas;
     }
 }
 

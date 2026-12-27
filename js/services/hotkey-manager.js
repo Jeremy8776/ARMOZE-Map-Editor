@@ -80,6 +80,10 @@ class HotkeyManager {
                     e.preventDefault();
                     this.app.terrainUI.show();
                     break;
+                case 'b':
+                    e.preventDefault();
+                    this.app.briefingUI.show();
+                    break;
                 case 'j':
                     e.preventDefault();
                     this.app.goToPlace.ask();

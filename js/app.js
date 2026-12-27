@@ -78,7 +78,7 @@ class ZoneEditorApp {
         this.measureRenderer = new MeasureRenderer(this.core);
         this.sightRenderer = new SightRenderer(this.core, (...args) => this.measureRenderer.drawTag(...args));
         this.terrainRenderer = new TerrainRenderer(this);
-        this.renderer.exportRenderer.drawTerrain = (ctx, unit) => this.terrainRenderer.drawExport(ctx, unit);
+        this.renderer.exportRenderer.drawTerrain = (...args) => this.terrainRenderer.drawExport(...args);
     }
 
     initServices() {
@@ -135,6 +135,7 @@ class ZoneEditorApp {
         this.worldZonesUI = new WorldZonesUI(this);
         this.goToPlace = new GoToPlace(this);
         this.terrainUI = new TerrainUI(this);
+        this.briefingUI = new BriefingUI(this);
     }
 
     init() {
@@ -147,6 +148,7 @@ class ZoneEditorApp {
         this.worldZonesUI.init();
         this.goToPlace.init();
         this.terrainUI.init();
+        this.briefingUI.init();
         this.tabManager.init(this.elements.tabBar);
         this.zoneListUI.init({
             zoneCount: this.elements.zoneCount,

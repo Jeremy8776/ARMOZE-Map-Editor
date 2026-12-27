@@ -25,13 +25,13 @@ class TerrainRenderer {
         this.paint(core.ctx, { zoom: core.zoom, x: core.panX, y: core.panY, unit: 1, width: core.canvas.width, height: core.canvas.height });
     }
 
-    /** Draw into a picture with one pixel for each map pixel, times `zoom`. */
-    drawExport(ctx, unit, view = {}) {
+    /** Draw in map pixels. `part` is what will be seen: left, top, and the right and bottom edge as width and height. */
+    drawExport(ctx, unit, part = {}) {
         const { mapWidth, mapHeight } = this.app.core;
-        this.paint(ctx, { zoom: 1, x: 0, y: 0, unit, width: mapWidth, height: mapHeight, ...view });
+        this.paint(ctx, { zoom: 1, x: 0, y: 0, unit, width: mapWidth, height: mapHeight, ...part });
     }
 
-    /** @param {Object} view - zoom and pan of the target, its size, and pixels per style pixel */
+    /** @param {Object} view - zoom and pan of the target, its edges, and pixels per style pixel */
     paint(ctx, view) {
         const { terrain } = this.app;
         if (!terrain.current) return;
@@ -94,12 +94,12 @@ class TerrainRenderer {
         const thin = interval / this.steepness(map, cellWidth) > 1.5 * unit;
 
         const labels = [];
-        const range = (from, cell, limit, count) => [
-            Math.max(0, Math.floor(-from / cell / size)),
+        const range = (from, cell, start, limit, count) => [
+            Math.max(0, Math.floor((start - from) / cell / size)),
             Math.min(Math.ceil(count / size), Math.ceil((limit - from) / cell / size))
         ];
-        const [firstCol, lastCol] = range(area.x, cellWidth, view.width, map.cols);
-        const [firstRow, lastRow] = range(area.y, cellHeight, view.height, map.rows);
+        const [firstCol, lastCol] = range(area.x, cellWidth, view.left || 0, view.width, map.cols);
+        const [firstRow, lastRow] = range(area.y, cellHeight, view.top || 0, view.height, map.rows);
         for (let row = firstRow; row < lastRow; row++) {
             for (let col = firstCol; col < lastCol; col++) {
                 const block = this.block(map, interval, step, col, row);

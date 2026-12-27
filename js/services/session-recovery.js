@@ -38,7 +38,8 @@ class SessionRecovery {
             mapKey: CalibrationService.getCalibrationKey(tab.image.width, tab.image.height, tab.sourceName),
             mapName: tab.name,
             dirty: !!tab.dirty,
-            coordinateSystem: this.app.coordinateSystem.getSettings()
+            coordinateSystem: this.app.coordinateSystem.getSettings(),
+            briefing: BriefingModel.clean(tab.briefing)
         };
         try {
             localStorage.setItem(this.metaKey, JSON.stringify(meta));
@@ -48,8 +49,9 @@ class SessionRecovery {
     }
 
     /** A project was loaded with no map open. */
-    noteProjectLoaded(coordinateSystem) {
+    noteProjectLoaded(coordinateSystem, briefing) {
         this.projectSettings = coordinateSystem;
+        this.projectBriefing = briefing;
         // The autosave now holds this project, not the last session's map.
         this.meta = null;
         localStorage.removeItem(this.metaKey);
@@ -70,6 +72,7 @@ class SessionRecovery {
             isProject,
             mapKey: isProject ? null : this.meta?.mapKey,
             mapName: isProject ? null : this.meta?.mapName,
+            briefing: isProject ? this.projectBriefing : BriefingModel.clean(this.meta?.briefing),
             dirty: isProject ? false : this.meta?.dirty !== false,
             coordinateSystem: ProjectSanitizer.coordinateSystem(
                 isProject ? this.projectSettings : this.meta?.coordinateSystem

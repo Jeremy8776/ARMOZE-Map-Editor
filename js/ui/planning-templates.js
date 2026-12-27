@@ -59,5 +59,55 @@ Object.assign(UITemplates, {
                 </div>
             </div>
         </div>
+    `,
+
+    BRIEFING_MODAL: `
+        <div class="modal-overlay" id="briefingModal">
+            <div class="modal planning-modal briefing-modal">
+                <div class="modal-header">
+                    <h2><i data-lucide="presentation"></i> Briefing</h2>
+                    <button class="modal-close" id="btnCloseBriefing" aria-label="Close">&times;</button>
+                </div>
+                <div class="modal-body briefing-body">
+                    <div class="briefing-side">
+                        <div class="setting-row">
+                            <label for="briefingTitle">Briefing title</label>
+                            <input type="text" id="briefingTitle" maxlength="120" placeholder="Operation name">
+                        </div>
+                        <div class="briefing-slides" id="briefingSlides" role="listbox" aria-label="Slides"></div>
+                        <div class="planning-row">
+                            <button class="btn btn-secondary" id="btnAddSlide">Add Slide</button>
+                            <button class="btn btn-secondary" id="btnGroupSlides">Slide per Group</button>
+                        </div>
+                        <p class="modal-hint">A slide shows the layers and the part of the map you see now. Hide what does not belong to the phase, zoom in, then add a slide.</p>
+                    </div>
+                    <div class="briefing-main">
+                        <canvas id="briefingPreview" aria-label="Preview of the slide"></canvas>
+                        <div id="briefingFields">
+                            <div class="setting-row">
+                                <label for="slideTitle">Slide title</label>
+                                <input type="text" id="slideTitle" maxlength="120">
+                            </div>
+                            <div class="setting-row">
+                                <label for="slideNotes">Notes</label>
+                                <textarea id="slideNotes" rows="4" maxlength="4000"></textarea>
+                            </div>
+                            <p class="modal-hint export-warning" id="slideNotesLong" role="status" hidden>These notes are too long for the slide. The end is cut off.</p>
+                            <div class="planning-row">
+                                <button class="btn btn-secondary" id="btnUpdateSlide" title="Use the layers and map view you see now">Update from Map</button>
+                                <button class="btn btn-secondary" id="btnSlideUp">Move Up</button>
+                                <button class="btn btn-secondary" id="btnSlideDown">Move Down</button>
+                                <button class="btn btn-secondary" id="btnDeleteSlide">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <select id="briefingPaper" aria-label="Slide shape"></select>
+                    <button class="btn btn-secondary" id="btnSaveSlide">Save Slide (PNG)</button>
+                    <button class="btn btn-primary" id="btnSaveBriefing">Save All (PDF)</button>
+                </div>
+            </div>
+        </div>
     `
 });

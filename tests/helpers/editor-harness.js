@@ -13,7 +13,7 @@ const FILES = [
     'js/overlays/image-overlay-manager.js', 'js/services/layer-order-service.js', 'js/services/layer-actions.js',
     'js/services/history-manager.js', 'js/services/coordinate-system-service.js', 'js/services/map-measure.js',
     'js/services/calibration-service.js', 'js/services/official-calibration-service.js',
-    'js/services/project-manager.js', 'js/services/session-recovery.js',
+    'js/services/briefing-model.js', 'js/services/project-manager.js', 'js/services/session-recovery.js',
     'js/services/unsaved-work-guard.js', 'js/ui/tab-manager.js',
     'js/context-menu.js', 'js/app.js'
 ];

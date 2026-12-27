@@ -70,9 +70,9 @@ class TabManager {
      * @param {HTMLImageElement} image - The map image
      * @param {Array} zones - Optional array of zones to load
      * @param {Array} overlays - Optional array of overlays to load
-     * @param {Object} options - coordinateSystem and dirty state of that content
+     * @param {Object} options - coordinateSystem, briefing and dirty state of that content
      */
-    createTab(name, image, zones = [], overlays = [], { coordinateSystem = null, dirty = false } = {}) {
+    createTab(name, image, zones = [], overlays = [], { coordinateSystem = null, dirty = false, briefing } = {}) {
         const calibrated = !!coordinateSystem && !TabManager.isUncalibrated(coordinateSystem);
         const newTab = {
             id: Utils.generateId('tab'),
@@ -87,6 +87,7 @@ class TabManager {
             history: [],
             historyIndex: -1,
             view: null,
+            briefing,
             dirty
         };
 

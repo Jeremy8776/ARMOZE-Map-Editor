@@ -7,6 +7,7 @@
 | Script export | `EnfusionScript (.c)` | Game mode component with zone checks and player enter/leave events |
 | Overlay image | `Image Overlay (.png)` | Transparent overlay output |
 | JSON export | `JSON Config` | Portable exported configuration |
+| Briefing slides | Briefing window (`B`) | PDF or PNG slides with legend, scale bar and grid |
 | Workbench export | `Workbench Plugin (.c)` | Creates or updates trigger entities in the World Editor |
 
 ## Enfusion Workbench coordinates
@@ -115,6 +116,22 @@ If the map is not calibrated and has the same proportions as the terrain, ARMOZE
 ARMOZE asks before it replaces a file it did not write, or one you changed afterwards. If you already have an older copy of either script in another folder of the mod, delete it, because two copies of a class do not compile.
 
 Tick **Check that the mod compiles in Workbench** to compile the whole mod after sending. This needs Arma Reforger Tools from Steam, takes a few seconds, and Workbench must be closed. The result is pass, fail with the first errors, or not checked with the reason. The check covers scripts only. It does not tell you about a missing dependency that no script uses. Workbench may add its normal `resourceDatabase.rdb` file to the mod folder.
+
+## Briefing slides
+
+Press `B` to open the Briefing window.
+
+1. On the map, show only the layers for this phase and zoom to the area
+2. Choose **Add Slide**. The slide remembers which layers are visible and which part of the map you see
+3. Give it a title and notes. Repeat for each phase
+4. Choose **Save All (PDF)**, or **Save Slide (PNG)** for one picture. Slides can be 16:9 or A4 landscape
+
+- **Slide per Group** makes one slide for each layer group (`Ctrl+G`), which is quick when each phase is a group. Layers without a group are on every slide
+- A slide does not copy your zones. Move a zone and it moves on every slide. New zones are not added to old slides: show them on the map, select the slide and choose **Update from Map**
+- The legend lists only what is inside the picture. Markers of the same type and side share one row
+- The scale bar and grid need a calibrated map. Grid numbers are the same as on the in-game map
+- Contours and shading show as you set them in the Terrain window
+- Text in the PDF is part of the picture, so it cannot be searched or copied
 
 ## Typical export workflow
 
