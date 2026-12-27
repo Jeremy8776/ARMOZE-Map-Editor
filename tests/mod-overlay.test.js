@@ -9,7 +9,7 @@ const Module = require('node:module');
 
 const originalLoad = Module._load;
 Module._load = (request, ...rest) => (request === 'electron' ? { BrowserWindow: class {} } : originalLoad(request, ...rest));
-const { OVERLAY_FILES, readImageStamp, sendOverlay, stampImage } = require('../mod-overlay');
+const { overlayFiles, readImageStamp, sendOverlay, stampImage } = require('../mod-overlay');
 Module._load = originalLoad;
 
 const root = path.join(__dirname, '..');
@@ -95,12 +95,13 @@ test('the script covers the world area of the whole map', () => {
     const bounds = Script.boundsOf(coordinateSystem, 1000, 500);
     assert.deepEqual({ ...bounds }, { west: 100, south: -50, east: 2100, north: 950 });
     const text = Script.build(bounds);
-    assert.match(text, /ARMOZE_OVERLAY_WEST = 100\.000;[\s\S]*SOUTH = -50\.000;[\s\S]*EAST = 2100\.000;[\s\S]*NORTH = 950\.000;/);
+    assert.match(text, /ARMOZE_OVERLAY_WEST_\w+ = 100\.000;[\s\S]*SOUTH_\w+ = -50\.000;[\s\S]*EAST_\w+ = 2100\.000;[\s\S]*NORTH_\w+ = 950\.000;/);
     assert.ok(text.includes(Script.IMAGE_ID) && !text.includes('BOUNDS*/'));
     assert.throws(() => Script.build({ ...bounds, east: NaN }), /no world position/);
 });
 
 const GPROJ = 'GameProject {\n ID "Demo"\n GUID "6A0000000000A011"\n}';
+const OVERLAY_FILES = overlayFiles('6A0000000000A011');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const DDS = Buffer.from('DDS texture');
 const payload = (extra = {}) => ({ png: new Uint8Array(PNG), texture: new Uint8Array(DDS), script: Script.build({ west: 0, south: 0, east: 10, north: 10 }), ...extra });
@@ -129,7 +130,7 @@ test('pushing writes one linked set of files, and again replaces only what chang
     const dir = tempAddon(t);
     const first = await sendOverlay(dir, payload());
     assert.deepEqual([first.sent, first.reload], [true, true]);
-    const id = /"\{([0-9A-F]{16})\}UI\/ARMOZE\/ARMOZE_MapOverlay\.edds"/;
+    const id = /"\{([0-9A-F]{16})\}UI\/ARMOZE\/ARMOZE_MapOverlay_\w+\.edds"/;
     const inMeta = id.exec(read(dir, 'meta').toString())[1];
     assert.equal(id.exec(read(dir, 'script').toString())[1], inMeta, 'the script loads the image by its ID');
     assert.ok(read(dir, 'texture').equals(DDS));
@@ -144,7 +145,15 @@ test('pushing writes one linked set of files, and again replaces only what chang
 
     const other = tempAddon(t, { 'addon.gproj': GPROJ.replace('A011', 'A012') });
     await sendOverlay(other, payload());
-    assert.notEqual(id.exec(read(other, 'meta').toString())[1], inMeta, 'each mod has its own ID');
+    const theirs = overlayFiles('6A0000000000A012');
+    assert.notEqual(id.exec(fs.readFileSync(path.join(other, theirs.meta), 'utf8'))[1], inMeta, 'each mod has its own ID');
+
+    // The game merges the folders of all loaded mods, and both scripts change one class.
+    assert.deepEqual(Object.values(theirs).filter(file => Object.values(OVERLAY_FILES).includes(file)), []);
+    const added = text => [...text.matchAll(/^\tprotected (?:static const )?\w+ (\w+)/gm)].map(match => match[1]);
+    const [ours, their] = [read(dir, 'script').toString(), fs.readFileSync(path.join(other, theirs.script), 'utf8')].map(added);
+    assert.equal(ours.length, 9);
+    assert.deepEqual(ours.filter(name => their.includes(name)), []);
 });
 
 test('an image that is not ours is kept until that exact content is approved', windowsOnly, async (t) => {

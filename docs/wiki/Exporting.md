@@ -130,17 +130,18 @@ To change it, edit your zones and press `O` again. Close and open the map to see
 
 If Workbench was open when you first did this, or when you changed the calibration, stop the game mode and choose **Reload Scripts** in the Script Editor.
 
-ARMOZE writes these files into the mod:
+ARMOZE writes these files into the mod. `<ID>` is the GUID of your mod, from its `.gproj` file:
 
 | File | Purpose |
 | --- | --- |
-| `UI/ARMOZE/ARMOZE_MapOverlay.png` | The image |
-| `UI/ARMOZE/ARMOZE_MapOverlay.edds` and `.edds.meta` | The same image as a game texture, and its resource ID |
-| `Scripts/Game/ARMOZE_MapOverlay.c` | Shows the texture on the map at the right place |
+| `UI/ARMOZE/ARMOZE_MapOverlay_<ID>.png` | The image |
+| `UI/ARMOZE/ARMOZE_MapOverlay_<ID>.edds` and `.edds.meta` | The same image as a game texture, and its resource ID |
+| `Scripts/Game/ARMOZE_MapOverlay_<ID>.c` | Shows the texture on the map at the right place |
 
 Good to know:
 
 - A mod has one overlay. It shows on the map of every world in that mod, at the same coordinates
+- Two mods that each have an overlay can be loaded together. Both overlays show
 - It shows on every 2D map in the game, for every player. It lies on top of the map and its built-in icons, and under player markers and drawings
 - **Border and Label Size** in the Export window also applies to the overlay
 - ARMOZE asks before it replaces an image or script that it did not write, or that you changed. It keeps your import settings

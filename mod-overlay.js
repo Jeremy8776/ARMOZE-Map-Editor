@@ -7,6 +7,9 @@
  * resource ID. Writing all three means no import step in Workbench.
  *
  * Invariants:
+ * - The GUID of the mod is part of every file name and script name. The game
+ *   merges the folders of all loaded mods, and of two files with one path it
+ *   uses only the last.
  * - Same rules as mod-target.js: fixed file names, no links out of the addon,
  *   and a file ARMOZE did not write is only replaced after approval.
  * - The PNG carries the stamp. A texture beside a stamped PNG is a build
@@ -20,14 +23,15 @@ const crypto = require('crypto');
 const { assertAddonDirectory, planScript, resolveInside } = require('./mod-target');
 const { writeFileSafely } = require('./file-ipc');
 
-const OVERLAY_FILES = {
-    image: path.join('UI', 'ARMOZE', 'ARMOZE_MapOverlay.png'),
-    texture: path.join('UI', 'ARMOZE', 'ARMOZE_MapOverlay.edds'),
-    meta: path.join('UI', 'ARMOZE', 'ARMOZE_MapOverlay.edds.meta'),
-    script: path.join('Scripts', 'Game', 'ARMOZE_MapOverlay.c')
-};
-const RESOURCE_PATH = 'UI/ARMOZE/ARMOZE_MapOverlay.edds';
-const IMAGE_ID = '__ARMOZE_IMAGE_ID__'; // js/services/overlay-script-template.js
+const overlayFiles = (modId) => ({
+    image: path.join('UI', 'ARMOZE', `ARMOZE_MapOverlay_${modId}.png`),
+    texture: path.join('UI', 'ARMOZE', `ARMOZE_MapOverlay_${modId}.edds`),
+    meta: path.join('UI', 'ARMOZE', `ARMOZE_MapOverlay_${modId}.edds.meta`),
+    script: path.join('Scripts', 'Game', `ARMOZE_MapOverlay_${modId}.c`)
+});
+const resourcePath = (modId) => `UI/ARMOZE/ARMOZE_MapOverlay_${modId}.edds`;
+const IMAGE_ID = '__ARMOZE_IMAGE_ID__'; // both from js/services/overlay-script-template.js
+const MOD_ID = '__ARMOZE_MOD_ID__';
 const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
 const PNG_START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const PNG_END_LENGTH = 12; // the empty IEND chunk
@@ -85,22 +89,23 @@ function checkImage(data, start, label) {
     return Buffer.from(data.buffer, data.byteOffset, data.length);
 }
 
-/** Different for each addon, so two mods with an overlay can be loaded together. */
-function newResourceId(gprojText) {
+function readModId(gprojText) {
     const guid = /^\s*GUID\s+"([0-9A-Fa-f]{16})"/m.exec(gprojText)?.[1];
     if (!guid) throw new Error('The .gproj file of the mod has no GUID. Open the mod in Workbench once, then try again.');
-    return sha1(`${guid.toUpperCase()}:${RESOURCE_PATH}`).slice(0, 16).toUpperCase();
+    return guid.toUpperCase();
 }
 
-function buildMeta(id) {
+const newResourceId = (modId) => sha1(`${modId}:${resourcePath(modId)}`).slice(0, 16).toUpperCase();
+
+function buildMeta(id, modId) {
     const platforms = PLATFORMS.map(([name, config]) =>
         `  PNGResourceClass ${name} : "{${config}}Configs/System/ResourceTypes/${name}/TextureUnspecified.conf" {\n  }\n`);
-    return `MetaFileClass {\n Name "{${id}}${RESOURCE_PATH}"\n Configurations {\n${platforms.join('')} }\n}`;
+    return `MetaFileClass {\n Name "{${id}}${resourcePath(modId)}"\n Configurations {\n${platforms.join('')} }\n}`;
 }
 
 /** Which of the image files belong to the user. */
-function findImageConflicts(image, texture) {
-    const conflict = (key, data, edited) => ({ file: OVERLAY_FILES[key], checksum: sha1(data), edited });
+function findImageConflicts(names, image, texture) {
+    const conflict = (key, data, edited) => ({ file: names[key], checksum: sha1(data), edited });
     if (image) {
         const { stamped, untouched } = readImageStamp(image);
         return untouched ? [] : [conflict('image', image, stamped)];
@@ -118,21 +123,23 @@ function findImageConflicts(image, texture) {
 async function sendOverlay(candidate, { png, texture, script, approved = {} } = {}) {
     const newImage = checkImage(png, PNG_START, 'image');
     const newTexture = checkImage(texture, Buffer.from('DDS '), 'texture');
-    if (typeof script !== 'string' || !script.includes(IMAGE_ID)) throw new Error('The overlay script is missing.');
+    if (typeof script !== 'string' || !script.includes(IMAGE_ID) || !script.includes(MOD_ID)) throw new Error('The overlay script is missing.');
 
     const { dir, gproj } = await assertAddonDirectory(candidate);
+    const modId = readModId(await fs.readFile(gproj, 'utf8'));
+    const names = overlayFiles(modId);
     const files = {};
-    for (const [key, relative] of Object.entries(OVERLAY_FILES)) files[key] = await resolveInside(dir, relative);
+    for (const [key, relative] of Object.entries(names)) files[key] = await resolveInside(dir, relative);
 
     const [oldImage, oldTexture, oldMeta] = await Promise.all([
         readIfThere(files.image), readIfThere(files.texture), readIfThere(files.meta, 'utf8')
     ]);
     const oldId = oldMeta === null ? null : /^\s*Name\s+"\{([0-9A-Fa-f]{16})\}/m.exec(oldMeta)?.[1];
-    if (oldMeta !== null && !oldId) throw new Error(`${OVERLAY_FILES.meta} is damaged. Delete it, then try again.`);
-    const id = oldId || newResourceId(await fs.readFile(gproj, 'utf8'));
+    if (oldMeta !== null && !oldId) throw new Error(`${names.meta} is damaged. Delete it, then try again.`);
+    const id = oldId || newResourceId(modId);
 
-    const plan = await planScript(dir, OVERLAY_FILES.script, script.replaceAll(IMAGE_ID, id), approved);
-    const conflicts = findImageConflicts(oldImage, oldTexture)
+    const plan = await planScript(dir, names.script, script.replaceAll(IMAGE_ID, id).replaceAll(MOD_ID, modId), approved);
+    const conflicts = findImageConflicts(names, oldImage, oldTexture)
         .filter(({ file, checksum }) => approved?.[file] !== checksum)
         .concat(plan.conflict || []);
     if (conflicts.length) return { sent: false, conflicts };
@@ -141,12 +148,12 @@ async function sendOverlay(candidate, { png, texture, script, approved = {} } = 
     await writeFileSafely(files.image, stampImage(newImage));
     // After the PNG: Workbench builds a texture again when its source is newer.
     await writeFileSafely(files.texture, newTexture);
-    if (oldMeta === null) await writeFileSafely(files.meta, buildMeta(id));
+    if (oldMeta === null) await writeFileSafely(files.meta, buildMeta(id, modId));
     if (plan.changed) {
         await fs.mkdir(path.dirname(plan.file), { recursive: true });
         await writeFileSafely(plan.file, plan.content);
     }
-    return { sent: true, files: Object.values(OVERLAY_FILES), reload: plan.changed };
+    return { sent: true, files: Object.values(names), reload: plan.changed };
 }
 
-module.exports = { OVERLAY_FILES, readImageStamp, sendOverlay, stampImage };
+module.exports = { overlayFiles, readImageStamp, sendOverlay, stampImage };
