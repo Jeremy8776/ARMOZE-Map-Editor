@@ -267,44 +267,11 @@ class ZoneRenderer {
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1 / this.core.zoom;
 
-        if (zone.shape === 'circle') {
-            // Draw handles at cardinal points
-            const handles = [
-                { x: zone.cx + zone.radius, y: zone.cy },
-                { x: zone.cx - zone.radius, y: zone.cy },
-                { x: zone.cx, y: zone.cy + zone.radius },
-                { x: zone.cx, y: zone.cy - zone.radius }
-            ];
-
-            for (const handle of handles) {
-                ctx.beginPath();
-                ctx.rect(handle.x - handleSize / 2, handle.y - handleSize / 2, handleSize, handleSize);
-                ctx.fill();
-                ctx.stroke();
-            }
-        } else if (zone.shape === 'rectangle') {
-            // Draw handles at corners
-            const handles = [
-                { x: zone.x, y: zone.y },
-                { x: zone.x + zone.width, y: zone.y },
-                { x: zone.x + zone.width, y: zone.y + zone.height },
-                { x: zone.x, y: zone.y + zone.height }
-            ];
-
-            for (const handle of handles) {
-                ctx.beginPath();
-                ctx.rect(handle.x - handleSize / 2, handle.y - handleSize / 2, handleSize, handleSize);
-                ctx.fill();
-                ctx.stroke();
-            }
-        } else if (zone.points) {
-            // Draw handles at vertices
-            for (const point of zone.points) {
-                ctx.beginPath();
-                ctx.rect(point.x - handleSize / 2, point.y - handleSize / 2, handleSize, handleSize);
-                ctx.fill();
-                ctx.stroke();
-            }
+        for (const handle of ZoneGeometry.handles(zone)) {
+            ctx.beginPath();
+            ctx.rect(handle.x - handleSize / 2, handle.y - handleSize / 2, handleSize, handleSize);
+            ctx.fill();
+            ctx.stroke();
         }
 
         if (zone.showLabel !== false && this.getActiveLabelMode(zone) === 'floating') {

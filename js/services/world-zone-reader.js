@@ -14,7 +14,7 @@
  *   come in as reference copies.
  */
 class WorldZoneReader {
-    static get OWN_NAME() { return /^(.+)_ARMOZE_([0-9a-f]{8})_([0-9a-f]{8})(_outline)?$/; }
+    static get OWN_NAME() { return /^(.+)_ARMOZE_([0-9a-f]{8})_([0-9a-f]{8})(_outline|_point)?$/; }
     /** Metres. Workbench stores 32-bit floats and exports have two decimals. */
     static get TOLERANCE() { return 0.05; }
     static get MAX_ENTITIES() { return 5000; }
@@ -35,6 +35,9 @@ class WorldZoneReader {
             const name = ProjectSanitizer.text(entity?.name, '').trim();
             if (entity?.kind === 'trigger' && pair(entity.center) && entity.radius > 0) {
                 return { name, kind: 'trigger', x: entity.center[0], z: entity.center[1], radius: entity.radius };
+            }
+            if (entity?.kind === 'point' && pair(entity.center)) {
+                return { name, kind: 'point', x: entity.center[0], z: entity.center[1], prefab: MarkerCatalog.cleanPrefab(entity.prefab) };
             }
             if (entity?.kind === 'shape' && Array.isArray(entity.points) && entity.points.length > 1 && entity.points.every(pair)) {
                 return {
@@ -85,7 +88,9 @@ class WorldZoneReader {
             else plan.unchanged++;
         }
         // A full read has no unmarked shapes in it, so their absence means nothing.
-        const expected = zones.filter(zone => !['shape', 'reference'].includes(zone.workbenchLink?.kind));
+        // A marker without a prefab is never sent.
+        const expected = zones.filter(zone => !['shape', 'reference'].includes(zone.workbenchLink?.kind) &&
+            (zone.shape !== 'marker' || zone.prefab));
         if (!file.selection) plan.notInWorld = expected.filter(zone => !seen.has(zone.id)).length;
         return plan;
     }
@@ -100,15 +105,16 @@ class WorldZoneReader {
                 items.push({ name: entity.name, entity });
                 continue;
             }
-            const [, name, mapKey, key, outline] = match;
+            const [, name, mapKey, key, ending] = match;
             const id = `${mapKey}_${key}`;
             if (!own.has(id)) {
-                own.set(id, { name, mapKey, key, entity: null });
+                own.set(id, { name, mapKey, key, entity: null, hasTrigger: false });
                 items.push(own.get(id));
             }
             // The outline is the drawn shape. The sphere only encloses it.
             const item = own.get(id);
-            if (outline || !item.entity) item.entity = entity;
+            if (ending || !item.entity) item.entity = entity;
+            if (entity.kind === 'trigger') item.hasTrigger = true;
         }
         return items;
     }
@@ -122,7 +128,7 @@ class WorldZoneReader {
     static updatedZone(zone, found, coordinateSystem) {
         const { entity } = found;
         // Only the sphere was read, so the drawn shape is not known.
-        const hasShape = entity.kind === 'shape' || zone.shape === 'circle';
+        const hasShape = entity.kind === 'shape' || (entity.kind === 'point' ? 'marker' : 'circle') === zone.shape;
         const moved = hasShape && !this.sameGeometry(zone, entity, coordinateSystem);
         const renamed = !!found.key && found.name !== WorkbenchPluginGenerator.entityName(zone);
         if (!moved && !renamed) return null;
@@ -141,7 +147,19 @@ class WorldZoneReader {
         const link = found.key
             ? { workbenchKey: found.key }
             : { workbenchLink: { name: found.name, kind: found.name && !entity.curve ? entity.kind : 'reference' } };
-        return { ...this.geometry(entity, coordinateSystem), name, labelText: name, ...link };
+        if (entity.kind === 'point') {
+            const { color, ...marker } = { ...MarkerCatalog.newMarker([]), ...MarkerCatalog.describePrefab(entity.prefab) };
+            return {
+                ...marker, ...this.geometry(entity, coordinateSystem), name, labelText: name, prefab: entity.prefab, ...link,
+                color: MarkerCatalog.AFFILIATIONS[marker.affiliation].color
+            };
+        }
+        // ARMOZE gives every zone a trigger, so its own line without one was a route.
+        const isRoute = !!found.key && !found.hasTrigger && !entity.closed;
+        return {
+            ...this.geometry(entity, coordinateSystem, isRoute ? 'polyline' : null),
+            name, labelText: name, ...link, ...(isRoute ? { routeType: 'plain' } : {})
+        };
     }
 
     static readableName(name) {
@@ -150,12 +168,16 @@ class WorldZoneReader {
 
     /** Map-pixel geometry for an entity. A drawn polygon stays one, even when it is square. */
     static geometry(entity, coordinateSystem, previousShape = null) {
+        if (entity.kind === 'point') {
+            const position = coordinateSystem.worldToMap(entity);
+            return { shape: 'marker', cx: position.x, cy: position.y };
+        }
         if (entity.kind === 'trigger') {
             const center = coordinateSystem.worldToMap(entity);
             return { shape: 'circle', cx: center.x, cy: center.y, radius: coordinateSystem.worldLengthToMap(entity.radius) };
         }
         const points = entity.points.map(point => coordinateSystem.worldToMap(point));
-        if (!entity.closed && points.length === 2) {
+        if (!entity.closed && points.length === 2 && previousShape !== 'polyline') {
             const [start, end] = points;
             return { shape: 'line', x1: start.x, y1: start.y, x2: end.x, y2: end.y, points };
         }
@@ -181,6 +203,7 @@ class WorldZoneReader {
     static sameGeometry(zone, entity, coordinateSystem) {
         const world = coordinateSystem.transformZone(zone);
         const near = (a, b) => Math.abs(a - b) <= this.TOLERANCE;
+        if (entity.kind === 'point') return near(world.cx, entity.x) && near(world.cy, entity.z);
         if (entity.kind === 'trigger') {
             return zone.shape === 'circle' && near(world.cx, entity.x) && near(world.cy, entity.z) && near(world.radius, entity.radius);
         }

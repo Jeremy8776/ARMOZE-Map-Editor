@@ -16,7 +16,7 @@ class ZoneLabelHitTester {
     getLabelHitBox(zone, point = null, ctx = this.core.ctx) {
         if (!zone || this.labelUtils.getActiveLabelMode(zone) !== 'floating') return null;
 
-        const anchor = this.labelUtils.getZoneCenter(zone);
+        const anchor = this.labelUtils.getLabelAnchor(zone);
         if (!anchor) return null;
 
         const text = this.labelUtils.getLabelText(zone);

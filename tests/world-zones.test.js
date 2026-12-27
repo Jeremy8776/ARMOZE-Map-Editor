@@ -15,7 +15,7 @@ const context = { console, TextEncoder, structuredClone, document: { getElementB
 context.window = context;
 vm.createContext(context);
 for (const file of [
-    'js/utils.js', 'js/services/project-sanitizer.js', 'js/zones/zone-geometry.js', 'js/services/coordinate-system-service.js',
+    'js/utils.js', 'js/zones/marker-catalog.js', 'js/services/project-sanitizer.js', 'js/zones/zone-geometry.js', 'js/services/coordinate-system-service.js',
     'js/services/calibration-service.js', 'js/services/workbench-plugin-template.js', 'js/services/workbench-plugin-generator.js',
     'js/services/workbench-reader-template.js', 'js/services/world-zone-reader.js', 'js/ui/world-zones-ui.js'
 ]) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
@@ -171,8 +171,8 @@ test('project files keep valid Workbench links and routes, and drop bad ones', (
 
 test('a route is hit near its line, not in the area it bends around', () => {
     const route = { shape: 'polyline', points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] };
-    assert.equal(ZoneGeometry.contains(route, { x: 60, y: 4 }, 5), true);
-    assert.equal(ZoneGeometry.contains(route, { x: 80, y: 40 }, 5), false);
+    assert.equal(ZoneGeometry.contains(route, { x: 60, y: 4 }, 0.5), true);
+    assert.equal(ZoneGeometry.contains(route, { x: 80, y: 40 }, 0.5), false);
 });
 
 test('the reader plugin only reads, and uses documented calls', () => {

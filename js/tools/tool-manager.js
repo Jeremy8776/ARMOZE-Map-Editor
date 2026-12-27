@@ -17,7 +17,9 @@ class ToolManager {
             circle: new CircleTool(canvasCore, zoneManager),
             line: new LineTool(canvasCore, zoneManager),
             pen: new PenTool(canvasCore, zoneManager),
-            freehand: new FreehandTool(canvasCore, zoneManager)
+            freehand: new FreehandTool(canvasCore, zoneManager),
+            marker: new MarkerTool(canvasCore, zoneManager),
+            route: new RouteTool(canvasCore, zoneManager)
         };
 
         this.activeOperation = null;

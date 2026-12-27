@@ -9,7 +9,7 @@ class ZoneLabelUtils {
 
     getZoneCenter(zone) {
         if (!zone) return null;
-        if (zone.shape === 'circle') {
+        if (zone.shape === 'circle' || zone.shape === 'marker') {
             return { x: zone.cx, y: zone.cy };
         }
         if (zone.shape === 'rectangle') {
@@ -23,6 +23,13 @@ class ZoneLabelUtils {
             return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
         }
         return null;
+    }
+
+    /** Where a label sits before the user drags it: the middle of a zone, or under a marker. */
+    getLabelAnchor(zone, unit = 1 / this.core.zoom, fontSize = this.getLabelFontSize(zone)) {
+        const center = this.getZoneCenter(zone);
+        if (zone?.shape !== 'marker') return center;
+        return { x: center.x, y: center.y + (MarkerSymbols.HALF_HEIGHT + 6) * unit + fontSize / 2 };
     }
 
     getBaseLabelFontSize(zone) {
@@ -75,6 +82,8 @@ class ZoneLabelUtils {
 
     getActiveLabelMode(zone) {
         if (!zone || zone.showLabel === false) return 'hidden';
+        if (zone.shape === 'marker') return 'floating';
+        if (zone.routeType === 'phase') return 'phase_ends';
         if (zone.patternLabelMode === 'checker_embed') return 'pattern_checker';
         if (zone.borderLabelMode === 'dash_alt') return 'border_dash_alt';
         if (zone.borderLabelMode === 'repeat') return 'border_repeat';
@@ -82,6 +91,9 @@ class ZoneLabelUtils {
     }
 
     getZoneBounds(zone) {
+        if (zone.shape === 'marker') {
+            return { x: zone.cx, y: zone.cy, width: 0, height: 0 };
+        }
         if (zone.shape === 'circle') {
             return {
                 x: zone.cx - zone.radius,

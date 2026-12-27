@@ -18,6 +18,8 @@ class ZoneRuntimeTemplate {
     static get zoneClass() {
         return `class ZoneDefinition {
     string m_sName; string m_sType; string m_sShape; ref array<vector> m_aPoints; vector m_vCenter; float m_fRadius; int m_iColor; float m_fOpacity;
+    //! "plain", "patrol" or "phase" for a route drawn in ARMOZE, else empty.
+    string m_sRoute;
     protected bool m_bHasBounds; protected vector m_vBoundsMin; protected vector m_vBoundsMax;
     void ZoneDefinition(string name, string type, string shape) { m_sName = name; m_sType = type; m_sShape = shape; m_aPoints = new array<vector>(); }
 
@@ -66,6 +68,14 @@ class ZoneRuntimeTemplate {
         m_bHasBounds = true;
     }
 }
+
+//! A mission marker. It is a position, not an area, so it is not one of the zones.
+class ARMOZE_MarkerDefinition {
+    string m_sName; string m_sType; string m_sSide; string m_sPrefab; vector m_vPosition;
+    void ARMOZE_MarkerDefinition(string name, string type, string side, string prefab, vector position) {
+        m_sName = name; m_sType = type; m_sSide = side; m_sPrefab = prefab; m_vPosition = position;
+    }
+}
 `;
     }
 
@@ -88,11 +98,21 @@ class SCR_ZoneManagerComponent: SCR_BaseGameModeComponent {
     protected static const int PLAYER_CHECK_INTERVAL = 500;
 
     protected ref array<ref ZoneDefinition> m_Zones;
+    protected ref array<ref ARMOZE_MarkerDefinition> m_Markers;
     protected ref map<int, ref array<int>> m_mPlayerZones = new map<int, ref array<int>>();
     protected ref ARMOZE_ZonePlayerInvoker m_OnPlayerEnterZone = new ARMOZE_ZonePlayerInvoker();
     protected ref ARMOZE_ZonePlayerInvoker m_OnPlayerLeaveZone = new ARMOZE_ZonePlayerInvoker();
 
     array<ref ZoneDefinition> GetZones() { return m_Zones; }
+
+    //! Mission markers, with their height set to 0. Leave the type empty for all of them.
+    array<ref ARMOZE_MarkerDefinition> GetMarkers(string type = "") {
+        array<ref ARMOZE_MarkerDefinition> found = {};
+        foreach (ARMOZE_MarkerDefinition marker : m_Markers) {
+            if (type == "" || marker.m_sType == type) found.Insert(marker);
+        }
+        return found;
+    }
 
     //! Server only. Called with the player id and the zone.
     ARMOZE_ZonePlayerInvoker GetOnPlayerEnterZone() { return m_OnPlayerEnterZone; }
@@ -170,6 +190,7 @@ class SCR_ZoneManagerComponent: SCR_BaseGameModeComponent {
 
     protected void InitZones() {
         m_Zones = new array<ref ZoneDefinition>();
+        m_Markers = new array<ref ARMOZE_MarkerDefinition>();
 `;
     }
 

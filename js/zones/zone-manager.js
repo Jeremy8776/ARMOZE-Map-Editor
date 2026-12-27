@@ -162,7 +162,7 @@ class ZoneManager {
             const zone = this.zones[i];
             if (!zone.visible) continue;
 
-            if (ZoneGeometry.contains(zone, point, 10 / zoom)) return zone;
+            if (ZoneGeometry.contains(zone, point, 1 / zoom)) return zone;
         }
         return null;
     }

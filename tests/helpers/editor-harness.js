@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..', '..');
 const FILES = [
-    'js/constants.js', 'js/utils.js', 'js/services/project-sanitizer.js',
+    'js/constants.js', 'js/utils.js', 'js/zones/marker-catalog.js', 'js/services/project-sanitizer.js',
     'js/zones/zone-geometry.js', 'js/zones/zone-manager.js', 'js/overlays/image-overlay-color-utils.js',
     'js/overlays/image-overlay-manager.js', 'js/services/layer-order-service.js',
     'js/services/history-manager.js', 'js/services/coordinate-system-service.js',

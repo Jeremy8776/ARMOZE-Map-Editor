@@ -45,6 +45,7 @@ The Workbench Transformation panel shows coords as X, Y, Z where **Y is elevatio
 | `zoneManager.IsInside(position)` | True when the position is inside any zone |
 | `zoneManager.GetZoneAt(position)` | The zone at the position, or `null`. Where zones overlap, the one drawn on top wins |
 | `zoneManager.GetZones()` | Every exported zone |
+| `zoneManager.GetMarkers()` | Every mission marker. Give a type for only those, for example `GetMarkers("spawn")` |
 | `zoneManager.GetOnPlayerEnterZone()` | Event: a player entered a zone |
 | `zoneManager.GetOnPlayerLeaveZone()` | Event: a player left a zone, died, lost their character or disconnected |
 
@@ -72,6 +73,13 @@ void OnEnterZone(int playerId, ZoneDefinition zone)
 
 Each zone becomes a trigger entity. Triggers in the engine are spheres, so shapes other than circles get the smallest sphere around their bounds plus an outline of the true shape. Use the game mode component above when you need the exact shape.
 
+Markers and routes:
+
+- A marker with a prefab places that prefab in the world. A marker without one is for planning only and is skipped.
+- A route becomes an outline, without a trigger. A patrol route with a waypoint prefab also gets one waypoint for each point. You still assign the waypoints to an AI group yourself.
+- The prefab list has common game prefabs. For your own, copy the path from the Workbench Resource Browser. If the mod cannot find a prefab, the log says which one.
+- If you change the prefab of a marker, the entity is replaced. One that you added child entities to keeps its old prefab, with a warning.
+
 Run the plugin again after a new export:
 
 - Zones you moved, resized or renamed are updated in place. Components, child entities and other settings you added stay.
@@ -93,6 +101,7 @@ What is read:
 - With nothing selected in Workbench: every trigger, and the outlines ARMOZE made. Select your own polylines first if you want them too, because a terrain has many shapes that are not zones.
 - For shapes other than circles, the outline counts. Moving only the sphere around it does nothing.
 - Your own named triggers and polylines stay linked. The next import moves the original entity and never deletes it.
+- Markers that ARMOZE placed are read too. Waypoints are not: for a patrol route, move the points of its outline.
 - Entities without a name, and splines, come in as copies. ARMOZE does not write those back. Give the entity a name in Workbench to link it.
 - A zone that is not in the world stays on your map.
 

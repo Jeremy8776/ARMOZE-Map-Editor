@@ -154,7 +154,7 @@ class ZonePreviewRenderer {
             }
         }
 
-        if (tool === 'pen' && drawingPoints.length > 0) {
+        if ((tool === 'pen' || tool === 'route') && drawingPoints.length > 0) {
             ctx.beginPath();
             ctx.moveTo(drawingPoints[0].x, drawingPoints[0].y);
             for (let i = 1; i < drawingPoints.length; i++) {

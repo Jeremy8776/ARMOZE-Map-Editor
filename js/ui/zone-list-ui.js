@@ -303,6 +303,10 @@ class ZoneListUI {
     }
 
     getZoneTypeIconMarkup(zone) {
+        if (MarkerCatalog.isMarker(zone)) {
+            return this.buildTypeIcon(['<path d="M6 20V4.5"/>', '<path d="M6 5h12l-3 4 3 4H6"/>']);
+        }
+        if (MarkerCatalog.isRoute(zone)) return this.getZoneShapeIconMarkup(zone);
         const typeKey = (zone?.profileId || '').toLowerCase();
 
         switch (typeKey) {
@@ -386,6 +390,10 @@ class ZoneListUI {
     }
 
     getZoneMetaLabel(zone) {
+        if (MarkerCatalog.isMarker(zone)) {
+            return `${MarkerCatalog.AFFILIATIONS[zone.affiliation].label} ${MarkerCatalog.TYPES[zone.markerType].label}`;
+        }
+        if (MarkerCatalog.isRoute(zone)) return MarkerCatalog.ROUTES[zone.routeType].label;
         if (this.app.zonePropertiesUI?.profiles?.[zone.profileId]) {
             return this.escapeHtml(this.app.zonePropertiesUI.profiles[zone.profileId].name);
         }

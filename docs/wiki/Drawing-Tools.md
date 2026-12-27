@@ -22,7 +22,16 @@
 ### Pen (`P`)
 - Click to place points
 - Keep clicking to build the polygon/path
-- Double-click to finish
+- Double-click or press Enter to finish
+
+### Marker (`M`)
+- Click to place a mission marker
+- In the Zone Inspector, choose the type, the side and, if you want one, a game prefab
+- Symbols stay the same size on screen when you zoom
+
+### Route (`T`)
+- Click to place each point, then double-click or press Enter to finish
+- **Route** is a plain line, **Patrol** has arrows, **Phase Line** has its name at both ends
 
 ### Freehand (`D`)
 - Click and drag to sketch organic shapes

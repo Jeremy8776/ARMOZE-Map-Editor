@@ -8,7 +8,7 @@
  * Invariants:
  * - It never changes the world.
  * - With a selection it writes the selected triggers and shapes. Without one
- *   it writes every trigger, but only shapes ARMOZE made: a finished terrain
+ *   it writes every trigger and marker, but only shapes ARMOZE made: a finished terrain
  *   has hundreds of roads, forests and power lines that are also shapes.
  * - All positions are world metres, whatever the entity is parented to.
  */
@@ -38,6 +38,7 @@ class ARMOZE_ReadZonesPlugin : WorkbenchPlugin
 {
 	protected static const string OUTPUT_FILE = "$profile:${this.FILE_NAME}";
 	protected static const string NAME_MARK = "_ARMOZE_";
+	protected static const string POINT_SUFFIX = "_point";
 
 	protected ref FileHandle m_File;
 	protected int m_iWritten;
@@ -86,7 +87,7 @@ class ARMOZE_ReadZonesPlugin : WorkbenchPlugin
 					continue;
 
 				string kind = GetKind(source);
-				if (kind == "trigger" || (kind == "shape" && source.GetName().Contains(NAME_MARK)))
+				if (kind == "trigger" || kind == "point" || (kind == "shape" && source.GetName().Contains(NAME_MARK)))
 					sources.Insert(source);
 			}
 		}
@@ -109,11 +110,16 @@ class ARMOZE_ReadZonesPlugin : WorkbenchPlugin
 		m_File.Close();
 		m_File = null;
 
-		Print(string.Format("ARMOZE: %1 triggers and shapes written. Now choose Read Zones from Workbench in ARMOZE.", m_iWritten), LogLevel.NORMAL);
+		Print(string.Format("ARMOZE: %1 triggers, markers and shapes written. Now choose Read Zones from Workbench in ARMOZE.", m_iWritten), LogLevel.NORMAL);
 	}
 
 	protected string GetKind(notnull IEntitySource source)
 	{
+		// A marker can be any prefab, also one that is a trigger, so look at the name first.
+		string name = source.GetName();
+		if (name.Contains(NAME_MARK) && name.EndsWith(POINT_SUFFIX))
+			return "point";
+
 		typename type = source.GetClassName().ToType();
 		if (!type)
 			return "";
@@ -131,6 +137,18 @@ class ARMOZE_ReadZonesPlugin : WorkbenchPlugin
 			return;
 
 		string line = "{\\"name\\": " + Quote(source.GetName()) + ", \\"class\\": " + Quote(source.GetClassName());
+		if (GetKind(source) == "point")
+		{
+			string prefab;
+			BaseContainer ancestor = source.GetAncestor();
+			if (ancestor)
+				prefab = ancestor.GetResourceName();
+			line += ", \\"kind\\": \\"point\\", \\"center\\": " + Pair(entity.GetOrigin()) + ", \\"prefab\\": " + Quote(prefab);
+			m_File.WriteLine(Separator() + line + "}");
+			m_iWritten++;
+			return;
+		}
+
 		if (GetKind(source) == "trigger")
 		{
 			float radius;

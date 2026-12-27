@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Zones in game**: the EnfusionScript export now has `IsInside(position)`, `GetZoneAt(position)` and player enter and leave events. They use the shape you drew, not a circle around it. Lines have no area, so nothing is inside them.
 - **Send to Mod**: choose your mod folder once, then write both scripts into it from the Export window. ARMOZE asks before replacing a file it did not write or that you changed. An optional check compiles the mod in Workbench and shows pass or fail.
+- **Mission markers**: 12 marker types, such as spawn, objective, vehicle and headquarters, with NATO-style symbols for four sides. Press `M`. Choose a game prefab for a marker and the Workbench plugin places it in the world. The game script lists them with `GetMarkers()`.
+- **Routes**: plain routes, patrol routes with arrows, and phase lines named at both ends. Press `T`. A patrol route with a waypoint prefab makes one waypoint for each point.
+- **Enter** finishes a route or a pen shape.
 - **Read Zones from Workbench**: triggers and shapes you moved, resized or added in the World Editor come back onto the map, as one undo step. Your own triggers and shapes stay linked, so sending zones again updates them in place. The terrain size in Workbench can calibrate the map.
 - **Workbench plugin**: now available. Running it again updates its own entities and removes deleted zones instead of adding duplicates. Everything else in the world is left alone.
 

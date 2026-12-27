@@ -10,6 +10,11 @@
  */
 class ZoneShapePainter {
     static draw(ctx, zone, { unit = 1, extraWidth = 0, createPattern = null } = {}) {
+        if (zone.shape === 'marker') {
+            MarkerSymbols.draw(ctx, zone, { unit, highlight: extraWidth });
+            return;
+        }
+
         const fillOpacity = zone.fillOpacity !== undefined ? zone.fillOpacity : (zone.opacity || 0.4);
         const strokeColor = Utils.hexToRgba(zone.color, zone.borderOpacity !== undefined ? zone.borderOpacity : 1.0);
         const width = (zone.borderWidth || 3) + extraWidth;
@@ -21,6 +26,7 @@ class ZoneShapePainter {
 
         if (ZoneGeometry.isOpen(zone)) {
             ZoneShapePainter.drawPath(ctx, ZoneGeometry.pathPoints(zone), width, unit, strokeColor);
+            if (zone.routeType === 'patrol') ZoneShapePainter.drawArrows(ctx, zone.points, width, unit);
         } else if (ZoneShapePainter.tracePath(ctx, zone)) {
             ctx.fill();
             ctx.stroke();
@@ -60,6 +66,25 @@ class ZoneShapePainter {
         for (let i = 1; i < zone.points.length; i++) ctx.lineTo(zone.points[i].x, zone.points[i].y);
         ctx.closePath();
         return true;
+    }
+
+    /** Direction of travel: one arrow in the middle of each leg that has room for it. */
+    static drawArrows(ctx, points, width, unit) {
+        const size = (width * 2 + 6) * unit;
+        points.slice(1).forEach((end, index) => {
+            const start = points[index];
+            const length = Math.hypot(end.x - start.x, end.y - start.y);
+            if (length < size * 2.5) return;
+            const x = (end.x - start.x) / length;
+            const y = (end.y - start.y) / length;
+            const tip = { x: (start.x + end.x) / 2 + x * size / 2, y: (start.y + end.y) / 2 + y * size / 2 };
+            ctx.beginPath();
+            ctx.moveTo(tip.x, tip.y);
+            ctx.lineTo(tip.x - x * size - y * size * 0.6, tip.y - y * size + x * size * 0.6);
+            ctx.lineTo(tip.x - x * size + y * size * 0.6, tip.y - y * size - x * size * 0.6);
+            ctx.closePath();
+            ctx.fill();
+        });
     }
 
     static drawPath(ctx, points, width, unit, strokeColor) {

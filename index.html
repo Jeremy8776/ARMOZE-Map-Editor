@@ -102,6 +102,11 @@
                 </div>
                 <div class="tool-divider"></div>
                 <div class="tool-group">
+                    <button class="tool-btn" data-tool="marker" title="Mission Marker (M)"><i data-lucide="flag"></i></button>
+                    <button class="tool-btn" data-tool="route" title="Route (T): click each point, then Enter or double-click"><i data-lucide="route"></i></button>
+                </div>
+                <div class="tool-divider"></div>
+                <div class="tool-group">
                     <button class="tool-btn" id="btnZoomIn" title="Zoom In"><i data-lucide="zoom-in"></i></button>
                     <button class="tool-btn" id="btnZoomOut" title="Zoom Out"><i data-lucide="zoom-out"></i></button>
                     <button class="tool-btn" id="btnFitView" title="Fit (F)"><i data-lucide="maximize"></i></button>
@@ -168,6 +173,8 @@
 
     <script src="js/constants.js"></script>
     <script src="js/utils.js"></script>
+    <script src="js/zones/marker-catalog.js"></script>
+    <script src="js/zones/marker-symbols.js"></script>
     <script src="js/services/project-sanitizer.js"></script>
     <script src="js/core/canvas-core.js"></script>
     <script src="js/core/event-handler.js"></script>
@@ -189,6 +196,7 @@
     <script src="js/tools/select-tool.js"></script>
     <script src="js/tools/shape-tools.js"></script>
     <script src="js/tools/path-tools.js"></script>
+    <script src="js/tools/marker-tools.js"></script>
     <script src="js/tools/tool-manager.js"></script>
 
     <!-- Services -->
@@ -224,6 +232,7 @@
     <script src="js/ui/zone-profile-manager.js"></script>
     <script src="js/ui/zone-properties-bindings.js"></script>
     <script src="js/ui/zone-coordinate-editor.js"></script>
+    <script src="js/ui/marker-editor.js"></script>
     <script src="js/ui/zone-inspector-shell.js"></script>
     <script src="js/ui/zone-properties-ui.js"></script>
     <script src="js/ui/toolbar-ui.js"></script>

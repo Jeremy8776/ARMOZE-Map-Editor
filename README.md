@@ -49,7 +49,7 @@ ARMOZE is an Electron desktop editor for building map overlays and gameplay zone
 - One-click in-app updates via electron-updater
 
 ### Drawing and editing
-- Select, pan, rectangle, circle, line, pen, and freehand tools
+- Select, pan, rectangle, circle, line, pen, freehand, marker, and route tools
 - Snap-to-grid toggle with visual snap feedback
 - Move, resize, duplicate, delete, and hide zones
 - Floating zone properties panel anchored to the selected zone
@@ -90,6 +90,8 @@ This launches the Electron desktop app.
 | Line tool | `L` |
 | Pen tool | `P` |
 | Freehand tool | `D` |
+| Marker tool | `M` |
+| Route tool | `T` |
 | Toggle snap | `S` |
 | Fit view | `F` |
 | Open extractor | `Ctrl + Shift + T` |

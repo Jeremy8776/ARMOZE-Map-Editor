@@ -6,10 +6,12 @@
  *
  * Re-import invariants:
  * - Ownership is the entity name: <Zone>_ARMOZE_<map key>_<zone key>, plus
- *   _outline for the traced shape, and the entity class. A copy made in the
+ *   _outline for the traced shape, _point for a marker and _wp<n> for a
+ *   waypoint. Zones also need the right entity class. A copy made in the
  *   editor gets a different ending, so it is never treated as ours.
  * - Existing entities are changed in place. Deleting and recreating them would
- *   lose components, children and settings the modder added.
+ *   lose components, children and settings the modder added. The exception is
+ *   a marker whose prefab changed, when nothing was added under the entity.
  * - A linked zone changes the modder's own entity, found by its exact name. It
  *   is never created, renamed or removed.
  * - Only entities of this map are removed, never one that has children, and
@@ -32,7 +34,7 @@ class WorkbenchPluginTemplate {
 
 			string name = source.GetName();
 			string key = GetZoneKey(name);
-			if (key == "" || source.GetClassName() != GetExpectedClass(name))
+			if (key == "" || !IsExpectedClass(source, key))
 				continue;
 
 			if (source.GetSubScene() != subScene)
@@ -42,29 +44,42 @@ class WorkbenchPluginTemplate {
 		}
 	}
 
-	//! "<zone key>" or "<zone key>_outline" for a name this plugin made, else "".
+	//! "<zone key>" plus the ending of the name, for a name this plugin made, else "".
 	protected string GetZoneKey(string name)
 	{
-		string kind = "";
-		if (name.EndsWith(OUTLINE_SUFFIX))
-		{
-			kind = OUTLINE_SUFFIX;
-			name = name.Substring(0, name.Length() - OUTLINE_SUFFIX.Length());
-		}
-
-		// _ARMOZE_ + 8 character map key + _ + 8 character zone key
-		int start = name.Length() - NAME_MARK.Length() - 17;
-		if (start < 1 || !name.ContainsAt(NAME_MARK, start) || !name.ContainsAt("_", name.Length() - 9))
+		// _ARMOZE_ + 8 character map key + _ + 8 character zone key + ending
+		int start = name.LastIndexOf(NAME_MARK);
+		int keyStart = start + NAME_MARK.Length() + 9;
+		if (start < 1 || name.Length() < keyStart + 8 || !name.ContainsAt("_", keyStart - 1))
 			return "";
 
-		return name.Substring(name.Length() - 8, 8) + kind;
+		string key = name.Substring(keyStart, 8);
+		if (name.Length() == keyStart + 8)
+			return key;
+
+		string ending = name.Substring(keyStart + 8, name.Length() - keyStart - 8);
+		if (ending == OUTLINE_SUFFIX || ending == POINT_SUFFIX || IsWaypointEnding(ending))
+			return key + ending;
+		return "";
 	}
 
-	protected string GetExpectedClass(string name)
+	//! Only "_wp" and a number, so "_wp1_2", a copy made in the editor, is not ours.
+	protected bool IsWaypointEnding(string ending)
 	{
-		if (name.EndsWith(OUTLINE_SUFFIX))
-			return OUTLINE_CLASS;
-		return TRIGGER_CLASS;
+		if (!ending.StartsWith(WAYPOINT_SUFFIX) || ending.Length() == WAYPOINT_SUFFIX.Length())
+			return false;
+		string number = ending.Substring(WAYPOINT_SUFFIX.Length(), ending.Length() - WAYPOINT_SUFFIX.Length());
+		return number.ToInt().ToString() == number;
+	}
+
+	//! Markers and waypoints come from any prefab, so only zones have a fixed class.
+	protected bool IsExpectedClass(notnull IEntitySource source, string key)
+	{
+		if (key.EndsWith(OUTLINE_SUFFIX))
+			return source.GetClassName() == OUTLINE_CLASS;
+		if (key.Length() == 8)
+			return source.GetClassName() == TRIGGER_CLASS;
+		return true;
 	}
 
 	protected IEntitySource GetExisting(string key)
@@ -84,23 +99,12 @@ class WorkbenchPluginTemplate {
 			m_aImportedKeys.Insert(outlineKey);
 
 		string name = zoneName + NAME_MARK + MAP_KEY + "_" + zoneKey;
-		if (m_aOtherSceneKeys.Contains(zoneKey))
-		{
-			Print("ARMOZE: " + name + " belongs to a parent scene and was left alone. Open that scene to update it.", LogLevel.WARNING);
-			m_iSkipped++;
+		vector position;
+		if (!FindPlace(name, zoneKey, x, z, position))
 			return;
-		}
-
-		float y;
-		if (!m_Api.TryGetTerrainSurfaceY(x, z, y))
-		{
-			Print("ARMOZE: " + name + " lies outside the terrain, skipped.", LogLevel.WARNING);
-			m_iSkipped++;
-			return;
-		}
 
 		bool isNew = !GetExisting(zoneKey);
-		IEntitySource trigger = PlaceEntity(TRIGGER_CLASS, name, zoneKey, Vector(x, y, z));
+		IEntitySource trigger = PlaceEntity(TRIGGER_CLASS, name, zoneKey, position);
 		if (!trigger)
 		{
 			m_iSkipped++;
@@ -120,6 +124,119 @@ class WorkbenchPluginTemplate {
 
 		if (points)
 			ImportOutline(name + OUTLINE_SUFFIX, outlineKey, points, closed);
+	}
+
+	//! The ground position for an entity, or false with a reason in the log.
+	protected bool FindPlace(string name, string key, float x, float z, out vector position)
+	{
+		float y;
+		if (m_aOtherSceneKeys.Contains(key))
+		{
+			Print("ARMOZE: " + name + " belongs to a parent scene and was left alone. Open that scene to update it.", LogLevel.WARNING);
+		}
+		else if (!m_Api.TryGetTerrainSurfaceY(x, z, y))
+		{
+			Print("ARMOZE: " + name + " lies outside the terrain, skipped.", LogLevel.WARNING);
+		}
+		else
+		{
+			position = Vector(x, y, z);
+			return true;
+		}
+
+		m_iSkipped++;
+		return false;
+	}
+
+	//! Place the prefab chosen for a marker.
+	protected void ImportMarker(string markerName, string markerKey, float x, float z, string prefab)
+	{
+		string name = markerName + NAME_MARK + MAP_KEY + "_" + markerKey + POINT_SUFFIX;
+		PlacePrefab(prefab, name, markerKey + POINT_SUFFIX, x, z);
+	}
+
+	//! A route is its line, plus one waypoint at each point when a prefab was chosen.
+	protected void ImportRoute(string routeName, string routeKey, notnull array<vector> points, string waypointPrefab)
+	{
+		string name = routeName + NAME_MARK + MAP_KEY + "_" + routeKey;
+		string outlineKey = routeKey + OUTLINE_SUFFIX;
+		m_aImportedKeys.Insert(outlineKey);
+
+		vector position;
+		if (!FindPlace(name + OUTLINE_SUFFIX, outlineKey, points[0][0], points[0][2], position))
+			return;
+
+		bool isNew = !GetExisting(outlineKey);
+		ImportOutline(name + OUTLINE_SUFFIX, outlineKey, points, false);
+		if (isNew)
+			m_iCreated++;
+		else
+			m_iUpdated++;
+
+		if (waypointPrefab == "")
+			return;
+		foreach (int index, vector point : points)
+		{
+			string ending = WAYPOINT_SUFFIX + (index + 1).ToString();
+			PlacePrefab(waypointPrefab, name + ending, routeKey + ending, point[0], point[2]);
+		}
+	}
+
+	protected void PlacePrefab(string prefab, string name, string key, float x, float z)
+	{
+		m_aImportedKeys.Insert(key);
+		vector position;
+		if (!FindPlace(name, key, x, z, position))
+			return;
+
+		// A path without its {id} still finds the prefab, in the game or any loaded mod.
+		// A path that is not found comes back unchanged.
+		ResourceName resource = Workbench.GetResourceName(prefab);
+		if (!resource.StartsWith("{"))
+		{
+			Print("ARMOZE: " + name + " was skipped, because this mod cannot find " + prefab, LogLevel.WARNING);
+			m_iSkipped++;
+			return;
+		}
+
+		IEntitySource source = GetExisting(key);
+		if (source && GetPrefab(source) != resource)
+		{
+			if (HasAddedChildren(source))
+			{
+				Print("ARMOZE: " + name + " keeps its old prefab, because you added entities under it.", LogLevel.WARNING);
+			}
+			else
+			{
+				m_Api.DeleteEntity(source);
+				m_mExisting.Remove(key);
+			}
+		}
+
+		bool isNew = !m_mExisting.Contains(key);
+		if (!PlaceEntity(resource, name, key, position))
+			m_iSkipped++;
+		else if (isNew)
+			m_iCreated++;
+		else
+			m_iUpdated++;
+	}
+
+	protected ResourceName GetPrefab(notnull IEntitySource source)
+	{
+		BaseContainer prefab = source.GetAncestor();
+		if (!prefab)
+			return "";
+		return prefab.GetResourceName();
+	}
+
+	//! A prefab can have children of its own. Only more than those means the modder added some.
+	protected bool HasAddedChildren(notnull IEntitySource source)
+	{
+		BaseContainer prefab = source.GetAncestor();
+		if (!prefab)
+			return source.GetNumChildren() > 0;
+		return source.GetNumChildren() > prefab.GetNumChildren();
 	}
 
 	//! Trace the drawn shape, because the trigger is only the sphere around it.
@@ -316,7 +433,7 @@ class WorkbenchPluginTemplate {
 			if (!source)
 				continue;
 
-			if (source.GetNumChildren() > 0)
+			if (HasAddedChildren(source))
 			{
 				Print("ARMOZE: " + name + " is no longer on the map but has child entities, so it was kept.", LogLevel.WARNING);
 				continue;

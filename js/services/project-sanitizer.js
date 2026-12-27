@@ -17,7 +17,8 @@ const ProjectSanitizer = {
     GEOMETRY: {
         circle: ['cx', 'cy', 'radius'],
         rectangle: ['x', 'y', 'width', 'height'],
-        line: ['x1', 'y1', 'x2', 'y2']
+        line: ['x1', 'y1', 'x2', 'y2'],
+        marker: ['cx', 'cy']
     },
     OPTIONAL_NUMBERS: [
         'x', 'y', 'width', 'height', 'cx', 'cy', 'radius', 'x1', 'y1', 'x2', 'y2',
@@ -93,6 +94,7 @@ const ProjectSanitizer = {
             visible: zone.visible !== false,
             showLabel: zone.showLabel !== false,
             ...this.workbenchFields(zone),
+            ...MarkerCatalog.fields(zone),
             points
         };
     },

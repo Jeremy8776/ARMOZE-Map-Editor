@@ -94,28 +94,8 @@ class SelectTool {
                 this.setDragInteractionLock(true);
 
                 // Calculate offset from zone center/position
-                if (zone.shape === 'circle') {
-                    this.dragOffset = {
-                        x: mapPos.x - zone.cx,
-                        y: mapPos.y - zone.cy
-                    };
-                } else if (zone.shape === 'line') {
-                    this.dragOffset = {
-                        x: mapPos.x - zone.x1,
-                        y: mapPos.y - zone.y1
-                    };
-                } else if (zone.shape === 'rectangle') {
-                    this.dragOffset = {
-                        x: mapPos.x - zone.x,
-                        y: mapPos.y - zone.y
-                    };
-                } else if (zone.points) {
-                    const bounds = Utils.getPolygonBounds(zone.points);
-                    this.dragOffset = {
-                        x: mapPos.x - bounds.x,
-                        y: mapPos.y - bounds.y
-                    };
-                }
+                const anchor = ZoneGeometry.anchor(zone);
+                this.dragOffset = { x: mapPos.x - anchor.x, y: mapPos.y - anchor.y };
             } else {
                 // Select the zone
                 this.manager.selectZone(zone.id);
@@ -216,43 +196,8 @@ class SelectTool {
 
         const handleSize = 12 / this.core.zoom; // Slightly larger hit area
 
-        if (zone.shape === 'circle') {
-            const handles = [
-                { x: zone.cx + zone.radius, y: zone.cy },
-                { x: zone.cx - zone.radius, y: zone.cy },
-                { x: zone.cx, y: zone.cy + zone.radius },
-                { x: zone.cx, y: zone.cy - zone.radius }
-            ];
-            for (let i = 0; i < handles.length; i++) {
-                if (Math.abs(point.x - handles[i].x) < handleSize &&
-                    Math.abs(point.y - handles[i].y) < handleSize) {
-                    return i;
-                }
-            }
-        } else if (zone.shape === 'rectangle') {
-            // Corners: 0=topLeft, 1=topRight, 2=bottomRight, 3=bottomLeft
-            const handles = [
-                { x: zone.x, y: zone.y },
-                { x: zone.x + zone.width, y: zone.y },
-                { x: zone.x + zone.width, y: zone.y + zone.height },
-                { x: zone.x, y: zone.y + zone.height }
-            ];
-            for (let i = 0; i < handles.length; i++) {
-                if (Math.abs(point.x - handles[i].x) < handleSize &&
-                    Math.abs(point.y - handles[i].y) < handleSize) {
-                    return i;
-                }
-            }
-        } else if (zone.points) {
-            for (let i = 0; i < zone.points.length; i++) {
-                if (Math.abs(point.x - zone.points[i].x) < handleSize &&
-                    Math.abs(point.y - zone.points[i].y) < handleSize) {
-                    return i;
-                }
-            }
-        }
-
-        return -1;
+        return ZoneGeometry.handles(zone).findIndex(handle =>
+            Math.abs(point.x - handle.x) < handleSize && Math.abs(point.y - handle.y) < handleSize);
     }
 
     dragHandle(mapPos) {
@@ -303,7 +248,7 @@ class SelectTool {
         const zone = this.manager.getSelectedZone();
         if (!zone) return;
 
-        const anchor = this.labelUtils.getZoneCenter(zone);
+        const anchor = this.labelUtils.getLabelAnchor(zone);
         if (!anchor) return;
 
         const labelCenter = {
@@ -325,45 +270,10 @@ class SelectTool {
 
         this.hasDragged = true;
 
-        if (zone.shape === 'circle') {
-            const snappedCenter = this.getSnappedAnchor(mapPos, this.dragOffset);
-            zone.cx = snappedCenter.x;
-            zone.cy = snappedCenter.y;
-            this.updateSnapPreview(zone, snappedCenter);
-        } else if (zone.shape === 'line') {
-            const snappedStart = this.getSnappedAnchor(mapPos, this.dragOffset);
-            const dx = snappedStart.x - zone.x1;
-            const dy = snappedStart.y - zone.y1;
-            zone.x1 += dx;
-            zone.y1 += dy;
-            zone.x2 += dx;
-            zone.y2 += dy;
-            if (zone.points?.length >= 2) {
-                zone.points = zone.points.map(point => ({
-                    x: point.x + dx,
-                    y: point.y + dy
-                }));
-            }
-            this.updateSnapPreview(zone, snappedStart);
-        } else if (zone.shape === 'rectangle') {
-            const snappedOrigin = this.getSnappedAnchor(mapPos, this.dragOffset);
-            zone.x = snappedOrigin.x;
-            zone.y = snappedOrigin.y;
-            this.updateSnapPreview(zone, snappedOrigin);
-        } else if (zone.points) {
-            const bounds = Utils.getPolygonBounds(zone.points);
-            const offset = this.dragOffset || { x: 0, y: 0 };
-            const snappedBounds = this.getSnappedAnchor(mapPos, offset);
-            const dx = snappedBounds.x - bounds.x;
-            const dy = snappedBounds.y - bounds.y;
-            for (const point of zone.points) {
-                point.x += dx;
-                point.y += dy;
-            }
-            this.updateSnapPreview(zone, snappedBounds);
-        }
-
-        this.syncLineGeometry(zone);
+        const anchor = ZoneGeometry.anchor(zone);
+        const snapped = this.getSnappedAnchor(mapPos, this.dragOffset);
+        Utils.offsetZone(zone, snapped.x - anchor.x, snapped.y - anchor.y);
+        this.updateSnapPreview(zone, snapped);
         this.dragStart = mapPos;
         this.emitLiveZoneUpdate(zone);
     }
@@ -432,7 +342,7 @@ class SelectTool {
     }
 
     isZoneAtPoint(zone, point) {
-        return !!zone?.visible && ZoneGeometry.contains(zone, point, 10 / this.core.zoom);
+        return !!zone?.visible && ZoneGeometry.contains(zone, point, 1 / this.core.zoom);
     }
 
     syncLineGeometry(zone) {

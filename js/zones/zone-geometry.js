@@ -5,11 +5,15 @@
  * moving and measuring use these, so a new shape is added in one place.
  *
  * Shapes: circle (cx, cy, radius), rectangle (x, y, width, height),
- * line (x1..y2, mirrored in points), polygon (closed points) and
- * polyline (open points, no area).
+ * line (x1..y2, mirrored in points), polygon (closed points),
+ * polyline (open points, no area) and marker (cx, cy, no size on the map).
+ *
+ * `unit` is how many map pixels one screen pixel covers.
  */
 const ZoneGeometry = {
     FIELDS: ['cx', 'cy', 'radius', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points'],
+    /** How close to a path counts as on it, in screen pixels. */
+    PATH_REACH: 10,
 
     /** A path has no inside: it is hit near its line, and never filled. */
     isOpen(zone) {
@@ -32,15 +36,35 @@ const ZoneGeometry = {
         return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy));
     },
 
-    /** @param {number} tolerance  how close to a path counts as on it */
-    contains(zone, point, tolerance = 0) {
+    contains(zone, point, unit = 1) {
+        if (zone.shape === 'marker') return MarkerSymbols.contains(zone, point, unit);
         if (zone.shape === 'circle') return Utils.pointInCircle(point, { x: zone.cx, y: zone.cy }, zone.radius);
         if (zone.shape === 'rectangle') return Utils.pointInRect(point, zone);
         if (this.isOpen(zone)) {
             const points = this.pathPoints(zone);
-            return points.slice(1).some((end, index) => this.distanceToSegment(point, points[index], end) <= tolerance);
+            return points.slice(1).some((end, index) => this.distanceToSegment(point, points[index], end) <= this.PATH_REACH * unit);
         }
         return !!zone.points && Utils.pointInPolygon(point, zone.points);
+    },
+
+    /** The point that snaps to the grid when the zone is moved. */
+    anchor(zone) {
+        if (zone.shape === 'circle' || zone.shape === 'marker') return { x: zone.cx, y: zone.cy };
+        if (zone.shape === 'line') return { x: zone.x1, y: zone.y1 };
+        if (zone.shape === 'rectangle') return { x: zone.x, y: zone.y };
+        return Utils.getPolygonBounds(zone.points) || { x: 0, y: 0 };
+    },
+
+    /** Points that can be dragged to change the shape. Rectangle: clockwise from the top left. */
+    handles(zone) {
+        const { cx, cy, radius, x, y, width, height } = zone;
+        if (zone.shape === 'circle') {
+            return [{ x: cx + radius, y: cy }, { x: cx - radius, y: cy }, { x: cx, y: cy + radius }, { x: cx, y: cy - radius }];
+        }
+        if (zone.shape === 'rectangle') {
+            return [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
+        }
+        return zone.points || [];
     },
 
     /** Copy of the zone with this geometry and none of its old geometry. */
