@@ -32,7 +32,9 @@ class WorkbenchPluginGenerator {
      * @returns {string} Enforce source for an ARMOZE import plugin.
      */
     static generate(zones = [], options = {}) {
-        const shapes = zones.map(zone => this.describeZone(zone)).filter(Boolean);
+        // Reference copies already exist in the world and cannot be found again.
+        const shapes = zones.filter(zone => zone?.workbenchLink?.kind !== 'reference')
+            .map(zone => this.describeZone(zone)).filter(Boolean);
         const approximated = shapes.filter(shape => shape.approximate).length;
 
         return `// =============================================================
@@ -126,11 +128,12 @@ ${WorkbenchPluginTemplate.methods}
     static describeZone(zone) {
         if (!zone) return null;
         const name = this.entityName(zone);
-        const key = this.hashKey(zone.id || `name:${zone.name}`);
+        const key = this.zoneKey(zone);
+        const link = zone.workbenchLink;
         const comment = typeof zone.name === 'string' && zone.name.trim() ? zone.name.trim() : name;
 
         if (this.isFinitePair(zone.cx, zone.cy) && Number.isFinite(zone.radius)) {
-            return { name, key, comment, x: zone.cx, z: zone.cy, radius: Math.abs(zone.radius), points: null, approximate: false };
+            return { name, key, comment, x: zone.cx, z: zone.cy, radius: Math.abs(zone.radius), points: null, approximate: false, link };
         }
 
         const points = this.outlinePoints(zone);
@@ -147,8 +150,8 @@ ${WorkbenchPluginTemplate.methods}
             0.5
         );
 
-        const closed = zone.shape !== 'line' && points.length > 2;
-        return { name, key, comment, x, z, radius, points, closed, approximate: true };
+        const closed = !['line', 'polyline'].includes(zone.shape) && points.length > 2;
+        return { name, key, comment, x, z, radius, points, closed, approximate: true, link };
     }
 
     /** World-space outline for any non-circular shape, or null. */
@@ -183,12 +186,28 @@ ${WorkbenchPluginTemplate.methods}
         const method = `ImportZone${index}`;
         const args = `"${this.escape(shape.name)}", "${shape.key}", ${this.num(shape.x)}, ${this.num(shape.z)}, ${this.num(shape.radius)}`;
         const points = shape.points ? this.emitPoints(method, 'points', shape.points, '\t') : { body: '', methods: '' };
+        if (shape.link) return this.emitLinkedZone(shape, method, points);
         const outline = shape.points ? `, points, ${shape.closed}` : '';
         return `
 	//! ${this.commentSafe(shape.comment)}${shape.approximate ? ' (sphere around the drawn outline)' : ''}
 	protected void ${method}()
 	{
 ${shape.points ? '\t\tarray<vector> points = {};\n' : ''}${points.body}		ImportZone(${args}${outline});
+	}
+${points.methods}`;
+    }
+
+    /** A zone read from an entity ARMOZE did not make: change that entity, never add one. */
+    static emitLinkedZone(shape, method, points) {
+        const name = `"${this.escape(shape.link.name)}"`;
+        const call = shape.points
+            ? `UpdateLinkedShape(${name}, points);`
+            : `UpdateLinkedTrigger(${name}, ${this.num(shape.x)}, ${this.num(shape.z)}, ${this.num(shape.radius)});`;
+        return `
+	//! ${this.commentSafe(shape.comment)} (from your own entity)
+	protected void ${method}()
+	{
+${shape.points ? '\t\tarray<vector> points = {};\n' : ''}${points.body}		${call}
 	}
 ${points.methods}`;
     }
@@ -210,6 +229,11 @@ ${points.methods}`;
                 `${insert('points', points.slice(start, start + this.POINTS_PER_METHOD))}${indent}}\n`;
         }
         return { body, methods };
+    }
+
+    /** The key in the entity name. A zone read back from a world keeps the key it had there. */
+    static zoneKey(zone) {
+        return zone.workbenchKey || this.hashKey(zone.id || `name:${zone.name}`);
     }
 
     /** Stable 8 character key (FNV-1a) that is safe inside an entity name. */

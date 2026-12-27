@@ -21,7 +21,7 @@ test('image export draws layers bottom first, each zone with its label', () => {
         document: { createElement: () => ({ getContext: () => ctx }) }
     };
     context.window = context;
-    for (const file of ['js/services/export-image-options.js', 'js/zones/zone-shape-painter.js']) {
+    for (const file of ['js/services/export-image-options.js', 'js/zones/zone-geometry.js', 'js/zones/zone-shape-painter.js']) {
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
     }
     vm.runInNewContext(`${fs.readFileSync(path.join(__dirname, '../js/zones/zone-export-renderer.js'), 'utf8')}\nmodule.exports = ZoneExportRenderer;`, context);

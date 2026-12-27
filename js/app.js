@@ -125,6 +125,7 @@ class ZoneEditorApp {
         this.contextMenu = new ContextMenu(this);
         this.exportDialogUI = new ExportDialogUI(this);
         this.modExportUI = new ModExportUI(this);
+        this.worldZonesUI = new WorldZonesUI(this);
     }
 
     init() {
@@ -134,6 +135,7 @@ class ZoneEditorApp {
         this.windowControls.init();
         this.exportDialogUI.init();
         this.modExportUI.init();
+        this.worldZonesUI.init();
         this.tabManager.init(this.elements.tabBar);
         this.zoneListUI.init({
             zoneCount: this.elements.zoneCount,
@@ -456,6 +458,7 @@ class ZoneEditorApp {
         if (!zone) return;
         const newZoneData = Utils.deepClone(zone);
         Utils.offsetZone(newZoneData, 20);
+        ZoneManager.unlinkCopy(newZoneData);
         delete newZoneData.id;
         const newZone = this.zoneManager.createZone(zone.shape, newZoneData);
         this.zoneManager.selectZone(newZone.id);

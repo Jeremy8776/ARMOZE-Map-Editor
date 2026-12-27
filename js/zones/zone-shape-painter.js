@@ -19,8 +19,8 @@ class ZoneShapePainter {
         ctx.lineWidth = width * unit;
         ctx.setLineDash(ZoneShapePainter.dash(zone.style, width).map(length => length * unit));
 
-        if (zone.shape === 'line') {
-            ZoneShapePainter.drawLine(ctx, zone, width, unit, strokeColor);
+        if (ZoneGeometry.isOpen(zone)) {
+            ZoneShapePainter.drawPath(ctx, ZoneGeometry.pathPoints(zone), width, unit, strokeColor);
         } else if (ZoneShapePainter.tracePath(ctx, zone)) {
             ctx.fill();
             ctx.stroke();
@@ -62,18 +62,20 @@ class ZoneShapePainter {
         return true;
     }
 
-    static drawLine(ctx, zone, width, unit, strokeColor) {
+    static drawPath(ctx, points, width, unit, strokeColor) {
+        if (points.length < 2) return;
         ctx.lineWidth = (width + 2) * unit;
         ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(zone.x1, zone.y1);
-        ctx.lineTo(zone.x2, zone.y2);
+        ctx.moveTo(points[0].x, points[0].y);
+        for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
         ctx.stroke();
 
         ctx.setLineDash([]);
         ctx.fillStyle = strokeColor;
         const radius = (width + 1) * unit;
-        for (const [x, y] of [[zone.x1, zone.y1], [zone.x2, zone.y2]]) {
+        for (const { x, y } of [points[0], points[points.length - 1]]) {
             ctx.beginPath();
             ctx.arc(x, y, radius, 0, Math.PI * 2);
             ctx.fill();

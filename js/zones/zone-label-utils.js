@@ -132,7 +132,7 @@ class ZoneLabelUtils {
             for (let i = 1; i < zone.points.length; i++) {
                 ctx.lineTo(zone.points[i].x, zone.points[i].y);
             }
-            ctx.closePath();
+            if (!ZoneGeometry.isOpen(zone)) ctx.closePath();
         }
     }
 
@@ -168,7 +168,8 @@ class ZoneLabelUtils {
 
         if (zone.points?.length) {
             const segments = [];
-            for (let i = 0; i < zone.points.length; i++) {
+            const count = zone.points.length - (ZoneGeometry.isOpen(zone) ? 1 : 0);
+            for (let i = 0; i < count; i++) {
                 const start = zone.points[i];
                 const end = zone.points[(i + 1) % zone.points.length];
                 segments.push({ x1: start.x, y1: start.y, x2: end.x, y2: end.y });

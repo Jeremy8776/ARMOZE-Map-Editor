@@ -74,7 +74,8 @@ class ExportHandler {
         const prepared = this.prepareZones(this.zoneManager.getZones(), settings);
         return {
             game: this.buildEnfusionScript(prepared, settings),
-            workbench: ScriptGenerator.generateWorkbenchPlugin(prepared, { mapName: settings.mapName })
+            workbench: ScriptGenerator.generateWorkbenchPlugin(prepared, { mapName: settings.mapName }),
+            reader: WorkbenchReaderTemplate.source
         };
     }
 

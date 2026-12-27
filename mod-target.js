@@ -4,7 +4,7 @@
  * Invariants:
  * - The folder always comes from the main process (its own dialog or its own
  *   settings file), never from the renderer, and is checked before every use.
- * - Only the two fixed files below are ever written, and never through a link
+ * - Only the fixed files below are ever written, and never through a link
  *   that leads outside the addon.
  * - A file that ARMOZE did not write, or that was edited afterwards, is only
  *   replaced when the user approved that exact content being lost.
@@ -16,10 +16,13 @@ const { assertLocalDirectory, writeFileSafely } = require('./file-ipc');
 
 const MOD_FILES = {
     game: path.join('Scripts', 'Game', 'SCR_ZoneManagerComponent.c'),
-    workbench: path.join('Scripts', 'WorkbenchGame', 'ARMOZE_ImportZonesPlugin.c')
+    workbench: path.join('Scripts', 'WorkbenchGame', 'ARMOZE_ImportZonesPlugin.c'),
+    reader: path.join('Scripts', 'WorkbenchGame', 'ARMOZE_ReadZonesPlugin.c')
 };
 const STAMP = /^\/\/ Written by ARMOZE\. Checksum ([0-9a-f]{40})\. Changes made here are lost on the next export\.\n/;
 const MAX_SCRIPT_LENGTH = 32 * 1024 * 1024;
+// Written by the reader plugin to $profile: (js/services/workbench-reader-template.js).
+const WORLD_ZONES_FILE = path.join('My Games', 'ArmaReforgerWorkbench', 'profile', 'ARMOZE_WorldZones.json');
 
 const sha1 = (text) => crypto.createHash('sha1').update(text, 'utf8').digest('hex');
 // Git may change line endings. That is not an edit.
@@ -71,15 +74,17 @@ async function resolveInside(dir, relative) {
 /**
  * Write the scripts, or report which existing files need approval first. In
  * that case nothing is written.
- * @param {Object} scripts   { game: string, workbench: string }
+ * @param {Object} scripts   script text for any of the MOD_FILES keys
  * @param {Object} approved  relative path -> checksum of the content the user agreed to replace
  */
 async function sendScripts(candidate, scripts, approved = {}) {
     const { dir } = await assertAddonDirectory(candidate);
     const jobs = [];
     const conflicts = [];
-    for (const [key, relative] of Object.entries(MOD_FILES)) {
-        const script = scripts?.[key];
+    const wanted = Object.entries(MOD_FILES).filter(([key]) => scripts && Object.hasOwn(scripts, key));
+    if (!wanted.length) throw new Error('There is nothing to send.');
+    for (const [key, relative] of wanted) {
+        const script = scripts[key];
         if (typeof script !== 'string' || !script || script.length > MAX_SCRIPT_LENGTH) {
             throw new Error('The exported script is missing or too large.');
         }
@@ -99,7 +104,7 @@ async function sendScripts(candidate, scripts, approved = {}) {
         await fs.mkdir(path.dirname(file), { recursive: true });
         await writeFileSafely(file, content);
     }
-    return { sent: true, files: Object.values(MOD_FILES) };
+    return { sent: true, files: wanted.map(([, relative]) => relative) };
 }
 
 async function readSavedTarget(settingsFile) {
@@ -108,6 +113,19 @@ async function readSavedTarget(settingsFile) {
         return typeof saved?.addonDir === 'string' ? saved.addonDir : null;
     } catch {
         return null;
+    }
+}
+
+/** The last world the reader plugin wrote. @returns {Promise<{text: string|null, modified?: number}>} */
+async function readWorldZones(documentsDir) {
+    const file = path.join(documentsDir, WORLD_ZONES_FILE);
+    try {
+        const { size, mtimeMs } = await fs.stat(file);
+        if (size > MAX_SCRIPT_LENGTH) throw new Error('The file from Workbench is too large.');
+        return { text: await fs.readFile(file, 'utf8'), modified: mtimeMs };
+    } catch (error) {
+        if (error.code === 'ENOENT') return { text: null };
+        throw error;
     }
 }
 
@@ -148,6 +166,8 @@ function registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon }) {
         return result;
     }));
 
+    ipcMain.handle('mod-target-read-zones', reply(() => readWorldZones(app.getPath('documents'))));
+
     ipcMain.handle('mod-target-check', reply(async () => {
         if (checking) throw new Error('A compile check is already running.');
         checking = true;
@@ -164,4 +184,4 @@ function registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon }) {
     }));
 }
 
-module.exports = { MOD_FILES, assertAddonDirectory, isUntouchedExport, registerModTargetIpc, sendScripts, stampScript };
+module.exports = { MOD_FILES, WORLD_ZONES_FILE, assertAddonDirectory, isUntouchedExport, readWorldZones, registerModTargetIpc, sendScripts, stampScript };

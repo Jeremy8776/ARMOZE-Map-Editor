@@ -26,7 +26,7 @@ function recorder() {
     };
     return { ctx, strokes };
 }
-const Painter = load(['js/zones/zone-shape-painter.js'], { Utils: { hexToRgba: color => color } }).ZoneShapePainter;
+const Painter = load(['js/zones/zone-geometry.js', 'js/zones/zone-shape-painter.js'], { Utils: { hexToRgba: color => color } }).ZoneShapePainter;
 
 test('borders and labels grow with the map so they stay readable', () => {
     const map = { mapWidth: 6000, mapHeight: 3000, zoom: 0.25 };

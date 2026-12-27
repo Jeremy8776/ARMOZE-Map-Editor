@@ -173,7 +173,7 @@ class ZoneCoordinateEditor {
             requireFinite(['startX', 'startZ', 'endX', 'endZ']);
             const start = coordinateSystem.worldToMap({ x: values.startX, z: values.startZ });
             const end = coordinateSystem.worldToMap({ x: values.endX, z: values.endZ });
-            return { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+            return { x1: start.x, y1: start.y, x2: end.x, y2: end.y, points: [start, end] };
         }
 
         if (Array.isArray(values.points) && values.points.length) {

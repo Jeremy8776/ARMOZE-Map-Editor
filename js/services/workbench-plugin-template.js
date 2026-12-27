@@ -10,6 +10,8 @@
  *   editor gets a different ending, so it is never treated as ours.
  * - Existing entities are changed in place. Deleting and recreating them would
  *   lose components, children and settings the modder added.
+ * - A linked zone changes the modder's own entity, found by its exact name. It
+ *   is never created, renamed or removed.
  * - Only entities of this map are removed, never one that has children, and
  *   nothing outside the open sub-scene is edited.
  * - Entities are looked up by name each time, because an edit can invalidate
@@ -199,6 +201,12 @@ class WorkbenchPluginTemplate {
 				return null;
 		}
 
+		MoveEntity(source, position);
+		return m_Api.FindEntityByName(name);
+	}
+
+	protected void MoveEntity(notnull IEntitySource source, vector position)
+	{
 		vector coords = position;
 		BaseContainer parent = source.GetParent();
 		if (parent && parent.ToEntitySource())
@@ -212,7 +220,80 @@ class WorkbenchPluginTemplate {
 		source.Get("coords", oldCoords);
 		if (vector.Distance(oldCoords, coords) > 0.01)
 			m_Api.SetVariableValue(source, null, "coords", coords.ToString(false));
-		return m_Api.FindEntityByName(name);
+	}
+
+	//! The modder's own entity behind a linked zone, or null with a reason in the log.
+	protected IEntitySource FindLinked(string name)
+	{
+		IEntitySource source = m_Api.FindEntityByName(name);
+		if (!source)
+			Print("ARMOZE: " + name + " is not in this world, so its zone was skipped.", LogLevel.WARNING);
+		else if (source.GetSubScene() != m_Api.GetCurrentSubScene())
+			Print("ARMOZE: " + name + " belongs to a parent scene and was left alone. Open that scene to update it.", LogLevel.WARNING);
+		else
+			return source;
+
+		m_iSkipped++;
+		return null;
+	}
+
+	protected void UpdateLinkedTrigger(string name, float x, float z, float radius)
+	{
+		IEntitySource source = FindLinked(name);
+		if (!source)
+			return;
+
+		IEntity entity = m_Api.SourceToEntity(source);
+		if (!entity)
+			return;
+
+		// Keep the height above ground that the modder gave it.
+		vector old = entity.GetOrigin();
+		float oldGround;
+		float ground;
+		if (vector.DistanceXZ(old, Vector(x, 0, z)) > 0.05 && m_Api.TryGetTerrainSurfaceY(old[0], old[2], oldGround) && m_Api.TryGetTerrainSurfaceY(x, z, ground))
+		{
+			MoveEntity(source, Vector(x, ground + old[1] - oldGround, z));
+			source = m_Api.FindEntityByName(name);
+		}
+		if (source)
+			SetIfChanged(source, "SphereRadius", radius);
+		m_iUpdated++;
+	}
+
+	protected void UpdateLinkedShape(string name, notnull array<vector> points)
+	{
+		IEntitySource source = FindLinked(name);
+		if (!source)
+			return;
+
+		ShapeEntity shape = ShapeEntity.Cast(m_Api.SourceToEntity(source));
+		if (!shape)
+			return;
+
+		array<vector> local = {};
+		array<vector> updated = {};
+		shape.GetPointsPositions(local);
+		bool changed = local.Count() != points.Count();
+		foreach (int index, vector point : points)
+		{
+			// Points that did not move keep their exact position and height.
+			if (index < local.Count() && vector.DistanceXZ(shape.CoordToParent(local[index]), point) < 0.05)
+			{
+				updated.Insert(local[index]);
+				continue;
+			}
+
+			float y;
+			if (!m_Api.TryGetTerrainSurfaceY(point[0], point[2], y))
+				y = shape.GetOrigin()[1];
+			updated.Insert(shape.CoordToLocal(Vector(point[0], y, point[2])));
+			changed = true;
+		}
+
+		if (changed)
+			SetOutlinePoints(source, updated);
+		m_iUpdated++;
 	}
 
 	protected void SetIfChanged(notnull IEntitySource source, string key, float value)

@@ -44,12 +44,32 @@ class ModExportUI {
         return !!result.dir;
     }
 
-    async send() {
+    /** Both buttons need a folder, and only one send may run at a time. */
+    async withFolder(task) {
         if (this.busy) return;
         this.busy = true;
         this.sendButton.disabled = true;
         try {
             if (!this.dir && !await this.chooseFolder()) return;
+            await task();
+        } catch (error) {
+            await this.notifications.showAlert(error?.message || 'Could not send to the mod.', { title: 'Send Failed', tone: 'danger' });
+        } finally {
+            this.busy = false;
+            this.sendButton.disabled = false;
+        }
+    }
+
+    /** Only the plugin that reads zones back. It needs no zones on the map. */
+    sendReader() {
+        return this.withFolder(async () => {
+            const files = await this.writeScripts({ reader: WorkbenchReaderTemplate.source });
+            if (files) await this.notifications.showAlert(ModExportUI.sentMessage(files), { title: 'Sent to Mod' });
+        });
+    }
+
+    send() {
+        return this.withFolder(async () => {
             if (!this.app.exportDialogUI.applyCoordinateInputs()) return;
             if (this.app.exportHandler.isEmpty('all') || !await this.app.exportDialogUI.confirmCoordinates()) return;
             const scripts = this.app.exportHandler.buildModScripts(ExportHandler.readSettings(this.app));
@@ -58,12 +78,7 @@ class ModExportUI {
             if (!files) return;
             if (this.compile.checked) await this.checkCompile(files);
             else await this.notifications.showAlert(ModExportUI.sentMessage(files), { title: 'Sent to Mod' });
-        } catch (error) {
-            await this.notifications.showAlert(error?.message || 'Could not send to the mod.', { title: 'Send Failed', tone: 'danger' });
-        } finally {
-            this.busy = false;
-            this.sendButton.disabled = false;
-        }
+        });
     }
 
     /** @returns {Promise<string[]|null>} written files, or null when stopped */
@@ -90,7 +105,7 @@ class ModExportUI {
     }
 
     static sentMessage(files) {
-        return `Written: ${files.join(' and ')}.`;
+        return `Written: ${files.join(', ')}.`;
     }
 
     static conflictMessage(conflicts) {

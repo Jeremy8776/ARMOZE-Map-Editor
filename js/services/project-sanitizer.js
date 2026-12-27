@@ -76,11 +76,13 @@ const ProjectSanitizer = {
         const required = Object.hasOwn(this.GEOMETRY, zone.shape) ? this.GEOMETRY[zone.shape] : null;
         if (required ? !required.every(key => Number.isFinite(zone[key])) : !points?.length) return null;
         if (zone.shape === 'circle' && zone.radius < 0) return null;
+        const isPath = zone.shape === 'polyline';
+        if (isPath && points.length < 2) return null;
 
         const name = this.text(zone.name, 'Zone');
         return {
             ...this.dropBadFields(zone),
-            shape: required ? zone.shape : 'polygon',
+            shape: required || isPath ? zone.shape : 'polygon',
             id: this.id(zone.id, usedIds, 'zone'),
             name,
             profileId: typeof zone.profileId === 'string' && this.ID_PATTERN.test(zone.profileId) ? zone.profileId : 'custom',
@@ -90,7 +92,19 @@ const ProjectSanitizer = {
             labelBgColor: this.color(zone.labelBgColor, '#000000'),
             visible: zone.visible !== false,
             showLabel: zone.showLabel !== false,
+            ...this.workbenchFields(zone),
             points
+        };
+    },
+
+    /** Which Workbench entity this zone belongs to. These end up inside a script. */
+    workbenchFields(zone) {
+        const key = typeof zone.workbenchKey === 'string' && /^[0-9a-f]{8}$/.test(zone.workbenchKey) ? zone.workbenchKey : undefined;
+        const link = zone.workbenchLink;
+        const usable = link && ['trigger', 'shape', 'reference'].includes(link.kind) && typeof link.name === 'string';
+        return {
+            workbenchKey: key,
+            workbenchLink: usable ? { name: this.text(link.name, ''), kind: link.kind } : undefined
         };
     },
 

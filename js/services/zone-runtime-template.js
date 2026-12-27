@@ -21,10 +21,10 @@ class ZoneRuntimeTemplate {
     protected bool m_bHasBounds; protected vector m_vBoundsMin; protected vector m_vBoundsMax;
     void ZoneDefinition(string name, string type, string shape) { m_sName = name; m_sType = type; m_sShape = shape; m_aPoints = new array<vector>(); }
 
-    //! Lines have no area, so IsInside is always false for them.
+    //! Lines and routes have no area, so IsInside is always false for them.
     bool HasArea() {
         if (m_sShape == "circle") return m_fRadius > 0;
-        return m_sShape != "line" && m_aPoints.Count() > 2;
+        return m_sShape != "line" && m_sShape != "polyline" && m_aPoints.Count() > 2;
     }
 
     //! True when the world position is inside the drawn shape. Height is ignored.

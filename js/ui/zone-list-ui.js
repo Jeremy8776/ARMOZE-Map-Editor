@@ -350,6 +350,10 @@ class ZoneListUI {
             ]);
         }
 
+        if (zone?.shape === 'polyline') {
+            return this.buildTypeIcon(['<path d="M5.5 16.5 10 9l4 5 4.5-7.5"/>']);
+        }
+
         return this.buildTypeIcon(['<path d="m12 5 6 4.4v5.2L12 19l-6-4.4V9.4z"/>']);
     }
 

@@ -432,27 +432,7 @@ class SelectTool {
     }
 
     isZoneAtPoint(zone, point) {
-        if (!zone?.visible) return false;
-
-        if (zone.shape === 'circle') {
-            return Utils.pointInCircle(point, { x: zone.cx, y: zone.cy }, zone.radius);
-        }
-        if (zone.shape === 'rectangle') {
-            return Utils.pointInRect(point, zone);
-        }
-        if (zone.shape === 'line') {
-            const threshold = 10 / this.core.zoom;
-            return this.manager.distanceToLine(
-                point,
-                { x: zone.x1, y: zone.y1 },
-                { x: zone.x2, y: zone.y2 }
-            ) <= threshold;
-        }
-        if (zone.points) {
-            return Utils.pointInPolygon(point, zone.points);
-        }
-
-        return false;
+        return !!zone?.visible && ZoneGeometry.contains(zone, point, 10 / this.core.zoom);
     }
 
     syncLineGeometry(zone) {

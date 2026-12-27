@@ -386,7 +386,7 @@ const UITemplates = {
                             <button class="btn btn-secondary" id="btnChooseModFolder">Choose Folder</button>
                         </div>
                         <label class="mod-check-row"><input type="checkbox" id="modCompileCheck"> Check that the mod compiles in Workbench</label>
-                        <p class="modal-hint">Writes the script and the Workbench plugin into the mod's Scripts/Game and Scripts/WorkbenchGame folders.</p>
+                        <p class="modal-hint">Writes the script and the Workbench plugins into the mod's Scripts/Game and Scripts/WorkbenchGame folders.</p>
                     </div>
                 </div>
                 <div class="modal-footer">

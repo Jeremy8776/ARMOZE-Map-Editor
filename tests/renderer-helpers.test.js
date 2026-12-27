@@ -145,7 +145,8 @@ test('ZoneCoordinateEditor converts exact rectangle and line coordinates into ma
         x1: 100,
         y1: 1798,
         x2: 200,
-        y2: 1698
+        y2: 1698,
+        points: [{ x: 100, y: 1798 }, { x: 200, y: 1698 }]
     });
 });
 

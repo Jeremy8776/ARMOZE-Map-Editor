@@ -80,10 +80,28 @@ Run the plugin again after a new export:
 
 The plugin finds its entities by name, for example `Red_Base_ARMOZE_51a58144_a87d850b`. Keep the part from `_ARMOZE_` onwards. If you change it, the next import makes a new entity.
 
+## Read zones from Workbench
+
+Changes you make in the World Editor can come back to the map.
+
+1. Send your zones to the mod once. With no zones yet, press **Read Zones from Workbench** in the toolbar and let ARMOZE send only the plugin.
+2. Open your world in Workbench and run **Plugins > ARMOZE: Read Zones**.
+3. In ARMOZE, press **Read Zones from Workbench**. It tells you what will change before it changes anything. One undo puts it all back.
+
+What is read:
+
+- With nothing selected in Workbench: every trigger, and the outlines ARMOZE made. Select your own polylines first if you want them too, because a terrain has many shapes that are not zones.
+- For shapes other than circles, the outline counts. Moving only the sphere around it does nothing.
+- Your own named triggers and polylines stay linked. The next import moves the original entity and never deletes it.
+- Entities without a name, and splines, come in as copies. ARMOZE does not write those back. Give the entity a name in Workbench to link it.
+- A zone that is not in the world stays on your map.
+
+If the map is not calibrated and has the same proportions as the terrain, ARMOZE offers to use the terrain size from Workbench.
+
 ## Send to Mod
 
 1. In the Export window, choose your mod folder. This is the source folder that holds the `.gproj` file. ARMOZE remembers it.
-2. Select **Send to Mod**. ARMOZE writes `Scripts/Game/SCR_ZoneManagerComponent.c` and `Scripts/WorkbenchGame/ARMOZE_ImportZonesPlugin.c`.
+2. Select **Send to Mod**. ARMOZE writes `Scripts/Game/SCR_ZoneManagerComponent.c`, and `ARMOZE_ImportZonesPlugin.c` and `ARMOZE_ReadZonesPlugin.c` in `Scripts/WorkbenchGame`.
 
 ARMOZE asks before it replaces a file it did not write, or one you changed afterwards. If you already have an older copy of either script in another folder of the mod, delete it, because two copies of a class do not compile.
 

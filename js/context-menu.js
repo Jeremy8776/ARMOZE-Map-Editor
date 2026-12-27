@@ -241,6 +241,7 @@ class ContextMenu {
     }
 
     addZoneCopy(clone) {
+        ZoneManager.unlinkCopy(clone);
         delete clone.layerOrder; // a shared order would reshuffle the stack
         this.app.zoneManager.zones.push(clone);
         this.app.layerOrderService.placeLayerOnTop('zone', clone.id, { render: false });

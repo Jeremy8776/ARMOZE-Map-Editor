@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getModFolder: () => ipcRenderer.invoke('mod-target-get'),
     chooseModFolder: () => ipcRenderer.invoke('mod-target-choose'),
     sendToMod: (payload) => ipcRenderer.invoke('mod-target-send', payload),
+    readWorldZones: () => ipcRenderer.invoke('mod-target-read-zones'),
     checkMod: () => ipcRenderer.invoke('mod-target-check'),
     windowClose: () => ipcRenderer.invoke('window-close'),
     windowIsMaximized: () => ipcRenderer.invoke('window-is-maximized')

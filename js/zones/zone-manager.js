@@ -46,8 +46,9 @@ class ZoneManager {
         return this.getZone(this.selectedZoneId);
     }
 
-    createZone(type, shape) {
-        const zone = {
+    /** A complete zone from its shape and any fields that differ from the defaults. Not added yet. */
+    buildZone(type, shape) {
+        return {
             id: Utils.generateId(),
             name: `Zone ${this.zones.length + 1}`,
             profileId: 'safe',
@@ -72,6 +73,17 @@ class ZoneManager {
             shape: type,
             ...shape
         };
+    }
+
+    /** A copy must not claim the Workbench entity of the original. */
+    static unlinkCopy(zone) {
+        delete zone.workbenchKey;
+        delete zone.workbenchLink;
+        return zone;
+    }
+
+    createZone(type, shape) {
+        const zone = this.buildZone(type, shape);
 
         this.zones.push(zone);
         this.selectZone(zone.id);
@@ -150,54 +162,11 @@ class ZoneManager {
             const zone = this.zones[i];
             if (!zone.visible) continue;
 
-            if (zone.shape === 'circle') {
-                if (Utils.pointInCircle(point, { x: zone.cx, y: zone.cy }, zone.radius)) {
-                    return zone;
-                }
-            } else if (zone.shape === 'rectangle') {
-                // Check if point is inside rectangle
-                if (Utils.pointInRect(point, zone)) {
-                    return zone;
-                }
-            } else if (zone.shape === 'line') {
-                // Check if point is near the line (within threshold)
-                const threshold = 10 / zoom;
-                const dist = this.distanceToLine(point,
-                    { x: zone.x1, y: zone.y1 },
-                    { x: zone.x2, y: zone.y2 }
-                );
-                if (dist <= threshold) {
-                    return zone;
-                }
-            } else if (zone.points) {
-                if (Utils.pointInPolygon(point, zone.points)) {
-                    return zone;
-                }
-            }
+            if (ZoneGeometry.contains(zone, point, 10 / zoom)) return zone;
         }
         return null;
     }
 
-    distanceToLine(point, lineStart, lineEnd) {
-        const dx = lineEnd.x - lineStart.x;
-        const dy = lineEnd.y - lineStart.y;
-        const lineLengthSquared = dx * dx + dy * dy;
-
-        if (lineLengthSquared === 0) {
-            return Utils.distance(point, lineStart);
-        }
-
-        const t = Math.max(0, Math.min(1,
-            ((point.x - lineStart.x) * dx + (point.y - lineStart.y) * dy) / lineLengthSquared
-        ));
-
-        const projection = {
-            x: lineStart.x + t * dx,
-            y: lineStart.y + t * dy
-        };
-
-        return Utils.distance(point, projection);
-    }
 }
 
 // Export for use in other modules
