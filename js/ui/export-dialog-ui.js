@@ -8,6 +8,7 @@
 class ExportDialogUI {
     constructor(app) {
         this.app = app;
+        this.powerOf2 = {}; // what the user chose, by format
     }
 
     get elements() { return this.app.elements; }
@@ -25,7 +26,10 @@ class ExportDialogUI {
         exportModal.querySelectorAll('input[name="exportFormat"]').forEach(input => {
             input.addEventListener('change', () => this.formatChanged());
         });
-        resizePow2.addEventListener('change', () => this.refreshImageSize());
+        resizePow2.addEventListener('change', () => {
+            this.powerOf2[this.format] = resizePow2.checked;
+            this.refreshImageSize();
+        });
     }
 
     show() {
@@ -43,7 +47,7 @@ class ExportDialogUI {
     formatChanged() {
         const isImage = this.format.startsWith('image');
         this.elements.imageExportSettings.hidden = !isImage;
-        this.elements.resizePow2.checked = ExportImageOptions.defaultPowerOf2(this.format);
+        this.elements.resizePow2.checked = this.powerOf2[this.format] ?? ExportImageOptions.defaultPowerOf2(this.format);
         this.refreshImageSize();
     }
 

@@ -124,3 +124,29 @@ test('a scale typed in the export window is kept for the map', async () => {
     assert.ok(tab.calibrated && tab.dirty);
     assert.equal(log.asked.length, 0);
 });
+
+test('the power of two choice is kept for each format until the app closes', () => {
+    const { ExportDialogUI } = load(['js/services/export-image-options.js', 'js/ui/export-dialog-ui.js']);
+    const listeners = {};
+    const element = (name) => ({ addEventListener: (type, run) => { listeners[name] = run; } });
+    const names = ['btnExport', 'btnCloseExport', 'btnCancelExport', 'btnConfirmExport'];
+    const elements = Object.fromEntries(names.map(name => [name, element(name)]));
+    let format = 'image_with_map';
+    Object.assign(elements, {
+        resizePow2: { ...element('resizePow2'), checked: false },
+        imageExportSettings: {}, imageExportSize: {},
+        exportModal: {
+            ...element('exportModal'), classList: { add() {}, remove() {} },
+            querySelector: () => ({ value: format }), querySelectorAll: () => []
+        }
+    });
+    const dialog = new ExportDialogUI({ elements, core: {}, refreshCoordinateUI() {} });
+    dialog.init();
+    const open = (name) => { format = name; dialog.show(); return elements.resizePow2.checked; };
+
+    assert.equal(open('image_with_map'), false);
+    elements.resizePow2.checked = true;
+    listeners.resizePow2();
+    assert.equal(open('image'), true, 'the other format keeps its default');
+    assert.equal(open('image_with_map'), true);
+});

@@ -70,7 +70,7 @@ const BriefingLayout = {
     },
 
     /**
-     * Legend rows, top layer first. Markers of one type and side share a row.
+     * Legend rows, top layer first. Markers of one type, side and colour share a row.
      * @param {Object[]} zones - zones shown on the slide, top first
      */
     legend(zones) {

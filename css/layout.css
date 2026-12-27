@@ -331,6 +331,10 @@
     flex-shrink: 0;
 }
 
+.tool-btn[hidden] {
+    display: none;
+}
+
 .tool-btn {
     width: 40px;
     height: 40px;
