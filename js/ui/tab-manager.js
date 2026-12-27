@@ -222,6 +222,7 @@ class TabManager {
         this.app.zoneListUI.updateZoneList();
         this.renderTabs();
         this.app.sessionRecovery?.recordActiveMap();
+        this.app.terrain?.tabShown(tab);
     }
 
     /** Show the editor for the active tab, undoing the "new map" screen. */

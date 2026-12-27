@@ -183,6 +183,16 @@ class CalibrationService {
         }
     }
 
+    /** Use settings the user agreed to, for the open map, and keep them. */
+    adopt(settings) {
+        this.app.coordinateSystem.setSettings(settings);
+        this.saveCalibration(settings);
+        const tab = this.app.tabManager?.getActiveTab?.();
+        if (tab) tab.calibrated = true;
+        this.app.tabManager?.markActiveTabDirty();
+        this.app.refreshCoordinateUI?.();
+    }
+
     /**
      * Calibrate a map that has just been loaded: the user's own value first,
      * then the official one. Otherwise say so, and point at any old value
@@ -232,11 +242,7 @@ class CalibrationService {
                 this.elements.worldSizeWidth.value,
                 this.elements.worldSizeDepth.value
             );
-            this.app.coordinateSystem.setSettings(settings);
-            this.saveCalibration(settings);
-            const tab = this.app.tabManager?.getActiveTab?.();
-            if (tab) tab.calibrated = true;
-            this.app.tabManager?.markActiveTabDirty();
+            this.adopt(settings);
             this.app.notificationService?.showToast(
                 `Calibrated: ${settings.scale.toFixed(3)} m per pixel. Saved for this map.`,
                 'success'

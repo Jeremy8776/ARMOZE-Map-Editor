@@ -528,6 +528,7 @@
 .canvas-container.tool-freehand,
 .canvas-container.tool-marker,
 .canvas-container.tool-measure,
+.canvas-container.tool-sight,
 .canvas-container.tool-route {
     cursor: crosshair;
 }

@@ -203,7 +203,7 @@
     font-size: 10px;
 }
 
-#coordX, #coordY, #coordGrid {
+#coordX, #coordY, #coordGrid, #coordHeight {
     color: var(--color-accent);
     min-width: 44px;
     font-weight: 700;

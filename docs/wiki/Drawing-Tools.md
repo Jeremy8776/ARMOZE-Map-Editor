@@ -57,6 +57,24 @@
 - Or type X and Z in metres with a comma: `4850, 6210`
 - The map must be calibrated
 
+## Terrain
+
+1. In the World Editor, open the Terrain Tool and choose **Export height map**. ASC is best, because it holds real heights. A 16-bit PNG also works, but ARMOZE then asks for the lowest and highest point
+2. In ARMOZE, open the map and press `H`. Choose **Import Height Map**, or drop the `.asc` file on the map
+3. Choose what to show: contour lines, relief shading, or slope steepness from 15°
+
+- An ASC file is placed by its world coordinates when the map is calibrated. Otherwise the height map is stretched over the whole image
+- If the map is not calibrated and has the same proportions as the ASC file, ARMOZE offers to use its size
+- Shading and line of sight need a calibrated map
+- Terrain is drawn in **Map + Overlay** images, not in the transparent overlay
+- The height map is kept on this computer for each map. It is not in the project file, so somebody who opens your project imports it again. Grids over 4096 samples a side are thinned out
+
+### Line of sight (`I`)
+
+- Click the observer, then the target. Green ground can be seen and red ground is hidden
+- The side view shows the ground between them. Set both heights above ground in the Terrain window
+- Only the ground counts. Trees and buildings are not in a height map
+
 ## Snapping
 
 - Turn snap on in the grid settings (`S`)

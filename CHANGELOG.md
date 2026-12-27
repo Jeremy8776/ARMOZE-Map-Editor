@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Measure**: press `K` and click along a path for the distance and bearing of each leg and the total. Close the shape for its area. The Data panel also shows the area or length of the selected zone.
 - **Range rings**: give a marker up to 10 rings at any spacing. Each ring shows its distance, on the map and in exported images.
 - **Go to grid reference**: press `J` or click the coordinates at the top, then type a grid reference or X, Z. The top bar also shows the grid reference under the pointer.
+- **Terrain**: import a height map exported from the World Editor (ASC or 16-bit PNG) and see contour lines, relief shading or slope steepness on the map and in Map + Overlay images. Press `H`. ARMOZE keeps the height map for the next time you open that map, and an ASC file can calibrate the map.
+- **Line of sight**: press `I`, then click an observer and a target. The line shows what the ground hides, with a side view of it. The top bar shows the ground height under the pointer.
 - **Read Zones from Workbench**: triggers and shapes you moved, resized or added in the World Editor come back onto the map, as one undo step. Your own triggers and shapes stay linked, so sending zones again updates them in place. The terrain size in Workbench can calibrate the map.
 - **Workbench plugin**: now available. Running it again updates its own entities and removes deleted zones instead of adding duplicates. Everything else in the world is left alone.
 

@@ -75,6 +75,11 @@ class HotkeyManager {
                 case 'm': tool = 'marker'; break;
                 case 't': tool = 'route'; break;
                 case 'k': tool = 'measure'; break;
+                case 'i': this.app.terrainUI.startSight(); e.preventDefault(); break;
+                case 'h':
+                    e.preventDefault();
+                    this.app.terrainUI.show();
+                    break;
                 case 'j':
                     e.preventDefault();
                     this.app.goToPlace.ask();

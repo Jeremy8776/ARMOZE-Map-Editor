@@ -10,6 +10,8 @@ class ZoneExportRenderer {
         this.drawZoneLabel = dependencies.drawZoneLabel;
         this.drawImageOverlays = dependencies.drawImageOverlays;
         this.getLayers = dependencies.getLayers;
+        // Set by the app: terrain belongs to the map picture, not to the overlay.
+        this.drawTerrain = null;
     }
 
     exportAsImage(settings = {}) {
@@ -22,11 +24,12 @@ class ZoneExportRenderer {
 
         ctx.clearRect(0, 0, this.core.mapWidth, this.core.mapHeight);
 
+        const unit = ExportImageOptions.annotationScale(settings.annotationMode, this.core);
         if (settings.includeMap) {
             ctx.drawImage(this.core.mapImage, 0, 0, this.core.mapWidth, this.core.mapHeight);
+            this.drawTerrain?.(ctx, unit);
         }
 
-        const unit = ExportImageOptions.annotationScale(settings.annotationMode, this.core);
         const metresPerPixel = this.core.coordinateSystem?.getSettings().scale;
 
         // Same order as the editor: bottom layer first, each zone with its label.

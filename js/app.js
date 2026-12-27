@@ -71,10 +71,14 @@ class ZoneEditorApp {
         this.imageOverlayManager.hydrateCore(this.core);
         this.layerOrderService = new LayerOrderService(this.zoneManager, this.imageOverlayManager, () => this.requestRender());
         this.layerOrderService.ensureLayerOrders({ persist: true });
-        this.toolManager = new ToolManager(this.core, this.zoneManager, this.imageOverlayManager, this.layerOrderService);
+        this.toolManager = new ToolManager(this.core, this.zoneManager, this.imageOverlayManager, this.layerOrderService,
+            (from, to) => this.terrainUI.checkSight(from, to));
         this.eventHandler = new EventHandler(this.core, this.toolManager, this.zoneManager, this.imageOverlayManager);
         this.renderer = new ZoneRenderer(this.core, this.zoneManager, this.imageOverlayManager, this.layerOrderService);
         this.measureRenderer = new MeasureRenderer(this.core);
+        this.sightRenderer = new SightRenderer(this.core, (...args) => this.measureRenderer.drawTag(...args));
+        this.terrainRenderer = new TerrainRenderer(this);
+        this.renderer.exportRenderer.drawTerrain = (ctx, unit) => this.terrainRenderer.drawExport(ctx, unit);
     }
 
     initServices() {
@@ -108,6 +112,7 @@ class ZoneEditorApp {
         this.gridSettingsService = new GridSettingsService(this);
         this.officialCalibrationService = new OfficialCalibrationService(this);
         this.extractorService = new MapExtractorService(this);
+        this.terrain = new TerrainService(this);
         this.layerActions = new LayerActions(this);
         this.hotkeyManager = new HotkeyManager(this);
     }
@@ -129,6 +134,7 @@ class ZoneEditorApp {
         this.modExportUI = new ModExportUI(this);
         this.worldZonesUI = new WorldZonesUI(this);
         this.goToPlace = new GoToPlace(this);
+        this.terrainUI = new TerrainUI(this);
     }
 
     init() {
@@ -140,6 +146,7 @@ class ZoneEditorApp {
         this.modExportUI.init();
         this.worldZonesUI.init();
         this.goToPlace.init();
+        this.terrainUI.init();
         this.tabManager.init(this.elements.tabBar);
         this.zoneListUI.init({
             zoneCount: this.elements.zoneCount,
@@ -338,6 +345,7 @@ class ZoneEditorApp {
             this.elements.coordY.textContent = Utils.formatCoord(world.z);
             const calibrated = !TabManager.isUncalibrated(this.coordinateSystem.getSettings());
             this.elements.coordGrid.textContent = (calibrated && MapMeasure.formatGrid(world)) || '-';
+            this.terrainUI?.showHeight({ x, y });
         };
 
         this.core.onZoomChanged = (zoomPercent) => {
@@ -352,12 +360,14 @@ class ZoneEditorApp {
 
     render() {
         if (this.core.renderBase()) {
+            this.terrainRenderer.draw();
             this.renderer.drawLayers();
             this.renderer.drawSelection();
             const toolState = this.toolManager.getCurrentDrawState();
             this.renderer.drawSnapPreview(toolState.snapPreview);
             this.renderer.drawSelectionBox(toolState.selectionBox);
             this.measureRenderer.drawMeasurement(toolState.measurement);
+            this.sightRenderer.draw(toolState.sight);
             this.measureRenderer.drawMark();
             this.renderer.drawCurrentShape(
                 toolState.toolName,

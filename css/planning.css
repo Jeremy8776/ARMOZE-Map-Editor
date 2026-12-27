@@ -1,0 +1,38 @@
+/* Terrain, briefing and template windows */
+.planning-modal .modal-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.planning-modal select {
+    width: 100%;
+}
+
+.planning-modal .modal-hint {
+    margin-bottom: var(--spacing-sm);
+}
+
+.planning-row {
+    display: flex;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+}
+
+.terrain-slopes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+
+.terrain-slopes[hidden] {
+    display: none;
+}
+
+.terrain-slopes i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 2px;
+}

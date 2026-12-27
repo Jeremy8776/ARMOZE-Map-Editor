@@ -90,11 +90,7 @@ class WorldZonesUI {
             { title: 'Use the Terrain Size?', confirmLabel: 'Use This Size', cancelLabel: 'Cancel' }
         );
         if (!ok) return false;
-        app.coordinateSystem.setSettings(settings);
-        app.calibrationService.saveCalibration(settings);
-        tab.calibrated = true;
-        app.tabManager.markActiveTabDirty();
-        app.refreshCoordinateUI();
+        app.calibrationService.adopt(settings);
         return true;
     }
 

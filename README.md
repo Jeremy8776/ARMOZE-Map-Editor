@@ -93,6 +93,8 @@ This launches the Electron desktop app.
 | Marker tool | `M` |
 | Route tool | `T` |
 | Measure tool | `K` |
+| Terrain | `H` |
+| Line of sight | `I` |
 | Go to grid reference | `J` |
 | Grid and snap settings | `S` |
 | Fit view | `F` |

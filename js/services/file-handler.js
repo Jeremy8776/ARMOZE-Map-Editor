@@ -283,7 +283,9 @@ class FileHandler {
                 const uploadPromptVisible = window.getComputedStyle(prompt).display !== 'none';
                 const placement = { x: e.clientX, y: e.clientY };
 
-                if (FileHandler.shouldLoadDroppedFileAsMap({ extension: ext, hasMap, uploadPromptVisible })) {
+                if (ext === 'asc') {
+                    this.app.terrainUI.importFile(file);
+                } else if (FileHandler.shouldLoadDroppedFileAsMap({ extension: ext, hasMap, uploadPromptVisible })) {
                     this.loadMapFile(file);
                 } else {
                     this.importOverlayImage(file, placement);
