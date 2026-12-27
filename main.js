@@ -9,6 +9,7 @@ const { registerFileIpc } = require('./file-ipc');
 const { registerModTargetIpc } = require('./mod-target');
 const { sendOverlay } = require('./mod-overlay');
 const { checkAddon } = require('./workbench-check');
+const { saveDownload } = require('./map-download');
 const { createAppLogger, installConsoleCapture } = require('./app-logger');
 const { registerDesktopIntegrations } = require('./desktop-integrations');
 
@@ -346,7 +347,6 @@ ipcMain.handle('download-catalog-map', async (event, payload) => {
         throw new Error('Invalid map file name.');
     }
     const destPath = path.join(getUserMapsDir(), file);
-    const tmpPath = `${destPath}.part`;
 
     const sender = event.sender;
     const sendProgress = (data) => sender.send('catalog-download-progress', { id, ...data });
@@ -358,35 +358,19 @@ ipcMain.handle('download-catalog-map', async (event, payload) => {
                 reject(new Error(`Download failed: HTTP ${response.statusCode}`));
                 return;
             }
-            const total = Number(response.headers['content-length']) || expectedSize || 0;
-            let received = 0;
+            const total = Number(response.headers['content-length']) || 0;
+            const shown = total || expectedSize;
+            // Without this, a lost connection would leave the download waiting for ever.
+            response.on('aborted', () => response.destroy(new Error('The connection was lost. Try again.')));
             try {
-                const fileHandle = await fs.open(tmpPath, 'w');
-                response.on('data', (chunk) => {
-                    received += chunk.length;
-                    fileHandle.write(chunk).catch(() => {});
-                    if (total > 0) {
-                        sendProgress({ percent: Math.round((received / total) * 100), received, total });
-                    } else {
-                        sendProgress({ percent: 0, received, total: 0 });
-                    }
+                const received = await saveDownload(response, destPath, {
+                    total,
+                    onProgress: (value) => sendProgress({ percent: shown ? Math.min(100, Math.round((value / shown) * 100)) : 0, received: value, total: shown })
                 });
-                response.on('end', async () => {
-                    try {
-                        await fileHandle.close();
-                        await fs.rename(tmpPath, destPath);
-                        sendProgress({ percent: 100, received, total: total || received, done: true });
-                        resolve({ id, file, sizeBytes: received });
-                    } catch (err) {
-                        reject(err);
-                    }
-                });
-                response.on('error', async (err) => {
-                    await fileHandle.close().catch(() => {});
-                    await fs.unlink(tmpPath).catch(() => {});
-                    reject(err);
-                });
+                sendProgress({ percent: 100, received, total: shown || received, done: true });
+                resolve({ id, file, sizeBytes: received });
             } catch (err) {
+                logger.error('main', 'Map download failed', err);
                 reject(err);
             }
         });
