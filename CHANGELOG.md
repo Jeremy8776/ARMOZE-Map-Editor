@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Extractor**: the three bulk modes no longer wait for keyboard input. Search finds long paths, with either slash direction. Each texture converts to its own image.
 - **Calibration**: saved per map (file name and image size). Older size-only values are suggested, not applied.
 - **Image export**: follows the layer order shown in the editor.
+- **Dropdowns**: the dropdown watcher no longer reacts to its own changes, which froze the editor at start on current Chromium.
 - **EnfusionScript export**: declares the matching component class and adds `GetZones()`. The file now compiles in Workbench: `ZoneDefinition` members use `m_` names (`m_sName`, `m_vCenter`, `m_aPoints`), several zones no longer redeclare one variable, and backslashes or line breaks in zone names are handled.
 
 ### Security
@@ -23,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app opens only existing local folders, runs only its bundled extractor tools, and blocks navigation away from its own pages.
 
 ### Changed
+- **Electron**: moved from the unsupported Electron 28 to Electron 45, which gets security fixes until 27 April 2027.
 - **Build contents**: working notes, editor settings and log files are excluded from the packaged app.
 
 ### Removed

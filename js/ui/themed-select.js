@@ -76,7 +76,12 @@ class ThemedSelect {
                 });
                 if (mutation.target.closest?.('select, .themed-select')) shouldSync = true;
             });
-            if (shouldSync) this.syncAll();
+            if (!shouldSync) return;
+            this.syncAll();
+            // syncAll writes inside the observed wrappers. Chromium reports those
+            // writes even when the value is unchanged, so drop our own records or
+            // this callback would trigger itself for ever and freeze the page.
+            this.observer.takeRecords();
         });
         this.observer.observe(document.body, {
             childList: true,

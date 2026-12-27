@@ -52,3 +52,31 @@ test('all app dropdowns are routed through the themed select surface', () => {
     assert.match(css, /\.themed-select__option\.is-selected/);
     assert.match(css, /\.themed-select__native/);
 });
+
+test('ThemedSelect ignores the mutations its own sync causes', () => {
+    // Regression: newer Chromium reports unchanged writes, so the observer
+    // re-triggered itself without end and froze the editor on start.
+    const source = fs.readFileSync(path.join(__dirname, '..', 'js/ui/themed-select.js'), 'utf8');
+    let pending = [];
+    let notify = null;
+    class FakeObserver {
+        constructor(callback) { notify = callback; }
+        observe() {}
+        takeRecords() { const records = pending; pending = []; return records; }
+    }
+    const context = { module: { exports: {} }, window: {}, console, MutationObserver: FakeObserver, Element: class {}, document: { body: {} } };
+    vm.runInNewContext(`${source}\nmodule.exports = ThemedSelect;`, context);
+    const themed = new context.module.exports();
+    const record = { addedNodes: [], target: { closest: () => ({}) } };
+    let syncs = 0;
+    themed.syncAll = () => { syncs += 1; pending.push(record); };
+    themed.observeDocument();
+
+    pending.push(record);
+    for (let turn = 0; pending.length && turn < 10; turn += 1) {
+        const records = pending;
+        pending = [];
+        notify(records);
+    }
+    assert.equal(syncs, 1);
+});
