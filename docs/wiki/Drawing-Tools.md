@@ -35,9 +35,27 @@
 - Click to place each point, then double-click or press Enter to finish
 - **Route** is a plain line, **Patrol** has arrows, **Phase Line** has its name at both ends
 
+### Measure (`K`)
+- Click each point. Every leg shows its distance and its bearing from north, in degrees and mils
+- Click the first point again to close the shape and see its area
+- Press Enter or double-click to stop, Escape to clear. The next click starts a new measurement
+- Measurements are not saved or exported. On a map that is not calibrated they are in pixels
+
 ### Freehand (`D`)
 - Click and drag to sketch organic shapes
 - Release to finish the stroke
+
+## Range rings
+
+- Select a marker and fill in **Range Rings** in the inspector: the metres between rings, and how many
+- The rings are saved with the marker and are drawn in exported images. They follow the map scale
+
+## Go to a place
+
+- Press `J`, or click the coordinates at the top of the window
+- Type a grid reference such as `048 062`, written as on the in-game map. Three digits twice is a 100 m square, four a 10 m square
+- Or type X and Z in metres with a comma: `4850, 6210`
+- The map must be calibrated
 
 ## Snapping
 

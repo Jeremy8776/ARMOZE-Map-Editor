@@ -67,10 +67,11 @@
                 <a href="#" class="version" id="appVersionLink" target="_blank">v1.6.35</a>
             </div>
             <div class="header-info">
-                <div class="coords-display" id="coordsDisplay">
+                <button type="button" class="coords-display" id="coordsDisplay" title="Go to a grid reference or coordinates (J)">
                     <span class="coord-label">X:</span><span id="coordX">0000</span>
                     <span class="coord-label">Z:</span><span id="coordY">0000</span>
-                </div>
+                    <span class="coord-label">Grid:</span><span id="coordGrid">000 000</span>
+                </button>
                 <div class="map-info" id="mapInfo">No map loaded</div>
                 <div class="world-info" id="worldInfo" hidden></div>
             </div>
@@ -105,6 +106,7 @@
                 <div class="tool-group">
                     <button class="tool-btn" data-tool="marker" title="Mission Marker (M)"><i data-lucide="flag"></i></button>
                     <button class="tool-btn" data-tool="route" title="Route (T): click each point, then Enter or double-click"><i data-lucide="route"></i></button>
+                    <button class="tool-btn" data-tool="measure" title="Measure (K): click each point. Click the first point again for the area"><i data-lucide="ruler"></i></button>
                 </div>
                 <div class="tool-divider"></div>
                 <div class="tool-group">
@@ -174,6 +176,7 @@
 
     <script src="js/constants.js"></script>
     <script src="js/utils.js"></script>
+    <script src="js/zones/range-rings.js"></script>
     <script src="js/zones/marker-catalog.js"></script>
     <script src="js/zones/marker-symbols.js"></script>
     <script src="js/services/project-sanitizer.js"></script>
@@ -201,6 +204,8 @@
     <script src="js/tools/shape-tools.js"></script>
     <script src="js/tools/path-tools.js"></script>
     <script src="js/tools/marker-tools.js"></script>
+    <script src="js/tools/measure-tool.js"></script>
+    <script src="js/tools/measure-renderer.js"></script>
     <script src="js/tools/tool-manager.js"></script>
 
     <!-- Services -->
@@ -209,6 +214,7 @@
     <script src="js/services/layer-actions.js"></script>
     <script src="js/services/inspector-layout-service.js"></script>
     <script src="js/services/coordinate-system-service.js"></script>
+    <script src="js/services/map-measure.js"></script>
     <script src="js/services/project-manager.js"></script>
     <script src="js/services/calibration-service.js"></script>
     <script src="js/services/grid-settings-service.js"></script>
@@ -240,6 +246,7 @@
     <script src="js/ui/zone-coordinate-editor.js"></script>
     <script src="js/ui/marker-editor.js"></script>
     <script src="js/ui/arrange-panel.js"></script>
+    <script src="js/ui/go-to-place.js"></script>
     <script src="js/ui/zone-inspector-shell.js"></script>
     <script src="js/ui/zone-properties-ui.js"></script>
     <script src="js/ui/toolbar-ui.js"></script>

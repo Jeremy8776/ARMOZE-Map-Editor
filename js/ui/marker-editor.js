@@ -27,6 +27,14 @@ class MarkerEditor {
                 <label for="markerAffiliation">Side</label>
                 <select id="markerAffiliation" class="compact-select">${options(MarkerCatalog.AFFILIATIONS)}</select>
             </div>
+            <div class="property-item marker-only">
+                <label for="markerRingStep">Range Rings</label>
+                <div class="ring-fields">
+                    <input type="text" inputmode="decimal" id="markerRingStep" class="compact-input" placeholder="Every 500 m" aria-label="Metres between range rings">
+                    <select id="markerRingCount" class="compact-select" aria-label="Number of range rings">${[0, ...Array.from({ length: RangeRings.MAX_COUNT }, (_, i) => i + 1)]
+                        .map(count => `<option value="${count}">${count ? `${count} ring${count > 1 ? 's' : ''}` : 'None'}</option>`).join('')}</select>
+                </div>
+            </div>
             <div class="property-item route-only">
                 <label for="routeType">Route Type</label>
                 <select id="routeType" class="compact-select">${options(MarkerCatalog.ROUTES)}</select>
@@ -40,13 +48,16 @@ class MarkerEditor {
         grid.prepend(group);
 
         this.fields = Object.fromEntries(['markerType', 'markerAffiliation', 'routeType', 'markerPrefabPick',
-            'markerPrefab', 'markerPrefabHelp', 'markerPrefabItem', 'markerPrefabLabel'].map(id => [id, document.getElementById(id)]));
+            'markerPrefab', 'markerPrefabHelp', 'markerPrefabItem', 'markerPrefabLabel',
+            'markerRingStep', 'markerRingCount'].map(id => [id, document.getElementById(id)]));
         this.fields.markerType.addEventListener('change', (event) => this.changeType('markerType', event.target.value));
         this.fields.routeType.addEventListener('change', (event) => this.changeType('routeType', event.target.value));
         this.fields.markerAffiliation.addEventListener('change', (event) => this.update({
             affiliation: event.target.value,
             color: MarkerCatalog.AFFILIATIONS[event.target.value].color
         }));
+        this.fields.markerRingStep.addEventListener('change', () => this.changeRings());
+        this.fields.markerRingCount.addEventListener('change', () => this.changeRings());
         this.fields.markerPrefabPick.addEventListener('change', (event) => this.pickPrefab(event.target.value));
         this.fields.markerPrefab.addEventListener('change', (event) => this.typePrefab(event.target.value));
     }
@@ -64,6 +75,8 @@ class MarkerEditor {
         this.setSelect('markerType', zone.markerType);
         this.setSelect('markerAffiliation', zone.affiliation);
         this.setSelect('routeType', zone.routeType);
+        this.setSelect('markerRingCount', String(zone.ringCount || 0));
+        this.fields.markerRingStep.value = zone.ringStep ? `${zone.ringStep} m` : '';
         this.fields.markerPrefabItem.hidden = isRoute && zone.routeType !== 'patrol';
         this.fields.markerPrefabLabel.textContent = isMarker ? 'Prefab in Workbench' : 'Waypoint Prefab in Workbench';
 
@@ -109,6 +122,19 @@ class MarkerEditor {
             if (this.zone.labelText === oldName) updates.labelText = updates.name;
         }
         this.update(updates);
+    }
+
+    /** Either field alone is enough: the other one takes a usual value. */
+    changeRings() {
+        const text = this.fields.markerRingStep.value.trim().replace(/\s*m$/i, '');
+        const hadRings = !!this.zone?.ringCount;
+        let count = Number(this.fields.markerRingCount.value);
+        if (text && !hadRings && !count) count = 3;
+        const rings = RangeRings.fields({ ringStep: text || (hadRings ? 0 : 500), ringCount: count });
+        if (text && !(Number(text) > 0 && Number(text) <= RangeRings.MAX_STEP)) {
+            this.ui.app.notificationService?.showToast(`Type the metres between rings, from 1 to ${RangeRings.MAX_STEP}.`, 'error');
+        }
+        this.update(rings);
     }
 
     pickPrefab(value) {

@@ -95,6 +95,7 @@ const MarkerCatalog = {
                 markerType: Object.hasOwn(this.TYPES, zone.markerType) ? zone.markerType : 'objective',
                 affiliation: Object.hasOwn(this.AFFILIATIONS, zone.affiliation) ? zone.affiliation : 'friendly',
                 prefab: this.cleanPrefab(zone.prefab),
+                ...RangeRings.fields(zone),
                 routeType: undefined
             };
         }
@@ -102,6 +103,8 @@ const MarkerCatalog = {
         return {
             markerType: undefined,
             affiliation: undefined,
+            ringStep: undefined,
+            ringCount: undefined,
             routeType: isRoute ? zone.routeType : undefined,
             prefab: isRoute ? this.cleanPrefab(zone.prefab) : undefined
         };

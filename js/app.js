@@ -26,6 +26,7 @@ class ZoneEditorApp {
             tabBar: document.getElementById('tabBar'),
             coordX: document.getElementById('coordX'),
             coordY: document.getElementById('coordY'),
+            coordGrid: document.getElementById('coordGrid'),
             mapInfo: document.getElementById('mapInfo'),
             worldInfo: document.getElementById('worldInfo'),
             zoomIndicator: document.getElementById('zoomIndicator'),
@@ -73,6 +74,7 @@ class ZoneEditorApp {
         this.toolManager = new ToolManager(this.core, this.zoneManager, this.imageOverlayManager, this.layerOrderService);
         this.eventHandler = new EventHandler(this.core, this.toolManager, this.zoneManager, this.imageOverlayManager);
         this.renderer = new ZoneRenderer(this.core, this.zoneManager, this.imageOverlayManager, this.layerOrderService);
+        this.measureRenderer = new MeasureRenderer(this.core);
     }
 
     initServices() {
@@ -126,6 +128,7 @@ class ZoneEditorApp {
         this.exportDialogUI = new ExportDialogUI(this);
         this.modExportUI = new ModExportUI(this);
         this.worldZonesUI = new WorldZonesUI(this);
+        this.goToPlace = new GoToPlace(this);
     }
 
     init() {
@@ -136,6 +139,7 @@ class ZoneEditorApp {
         this.exportDialogUI.init();
         this.modExportUI.init();
         this.worldZonesUI.init();
+        this.goToPlace.init();
         this.tabManager.init(this.elements.tabBar);
         this.zoneListUI.init({
             zoneCount: this.elements.zoneCount,
@@ -332,6 +336,8 @@ class ZoneEditorApp {
             const world = this.coordinateSystem.mapToWorld({ x, y });
             this.elements.coordX.textContent = Utils.formatCoord(world.x);
             this.elements.coordY.textContent = Utils.formatCoord(world.z);
+            const calibrated = !TabManager.isUncalibrated(this.coordinateSystem.getSettings());
+            this.elements.coordGrid.textContent = (calibrated && MapMeasure.formatGrid(world)) || '-';
         };
 
         this.core.onZoomChanged = (zoomPercent) => {
@@ -351,6 +357,8 @@ class ZoneEditorApp {
             const toolState = this.toolManager.getCurrentDrawState();
             this.renderer.drawSnapPreview(toolState.snapPreview);
             this.renderer.drawSelectionBox(toolState.selectionBox);
+            this.measureRenderer.drawMeasurement(toolState.measurement);
+            this.measureRenderer.drawMark();
             this.renderer.drawCurrentShape(
                 toolState.toolName,
                 toolState.points,

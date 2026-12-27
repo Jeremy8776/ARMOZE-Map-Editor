@@ -27,6 +27,7 @@ class ZoneExportRenderer {
         }
 
         const unit = ExportImageOptions.annotationScale(settings.annotationMode, this.core);
+        const metresPerPixel = this.core.coordinateSystem?.getSettings().scale;
 
         // Same order as the editor: bottom layer first, each zone with its label.
         const layers = this.getLayers?.() || [
@@ -43,7 +44,7 @@ class ZoneExportRenderer {
             } else if (layer.item.visible) {
                 // save/restore stops one zone's dash or cap style leaking on.
                 ctx.save();
-                ZoneShapePainter.draw(ctx, layer.item, { unit, createPattern: this.createZonePattern });
+                ZoneShapePainter.draw(ctx, layer.item, { unit, metresPerPixel, createPattern: this.createZonePattern });
                 this.drawZoneLabel(layer.item, ctx, { worldStatic: true, annotationScale: unit });
                 ctx.restore();
             }

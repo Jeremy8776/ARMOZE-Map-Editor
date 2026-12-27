@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Layer groups**: `Ctrl+G` groups the selected zones. Fold, rename, hide, lock or drag a whole group in the layer list. Images can join a group too.
 - **Locks**: `Ctrl+L` locks a zone or image, so it cannot be moved, changed or deleted. Clicks go through it to what is below.
 - **Enter** finishes a route or a pen shape.
+- **Measure**: press `K` and click along a path for the distance and bearing of each leg and the total. Close the shape for its area. The Data panel also shows the area or length of the selected zone.
+- **Range rings**: give a marker up to 10 rings at any spacing. Each ring shows its distance, on the map and in exported images.
+- **Go to grid reference**: press `J` or click the coordinates at the top, then type a grid reference or X, Z. The top bar also shows the grid reference under the pointer.
 - **Read Zones from Workbench**: triggers and shapes you moved, resized or added in the World Editor come back onto the map, as one undo step. Your own triggers and shapes stay linked, so sending zones again updates them in place. The terrain size in Workbench can calibrate the map.
 - **Workbench plugin**: now available. Running it again updates its own entities and removes deleted zones instead of adding duplicates. Everything else in the world is left alone.
 

@@ -168,6 +168,7 @@ class ZoneRenderer {
         const isHovered = zone.id === this.manager.hoveredZoneId;
         ZoneShapePainter.draw(ctx, zone, {
             unit: 1 / this.core.zoom,
+            metresPerPixel: this.core.coordinateSystem?.getSettings().scale,
             extraWidth: isSelected ? 2 : (isHovered ? 1 : 0),
             createPattern: (...args) => this.createZonePattern(...args)
         });

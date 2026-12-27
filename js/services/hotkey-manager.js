@@ -74,6 +74,11 @@ class HotkeyManager {
                 case 'd': tool = 'freehand'; break;
                 case 'm': tool = 'marker'; break;
                 case 't': tool = 'route'; break;
+                case 'k': tool = 'measure'; break;
+                case 'j':
+                    e.preventDefault();
+                    this.app.goToPlace.ask();
+                    break;
                 case '?':
                     e.preventDefault();
                     this.app.openDocumentation();

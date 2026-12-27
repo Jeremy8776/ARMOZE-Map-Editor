@@ -8,10 +8,10 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..', '..');
 const FILES = [
-    'js/constants.js', 'js/utils.js', 'js/zones/marker-catalog.js', 'js/services/project-sanitizer.js',
+    'js/constants.js', 'js/utils.js', 'js/zones/range-rings.js', 'js/zones/marker-catalog.js', 'js/services/project-sanitizer.js',
     'js/zones/zone-geometry.js', 'js/zones/zone-arrange.js', 'js/zones/zone-style.js', 'js/zones/zone-manager.js', 'js/overlays/image-overlay-color-utils.js',
     'js/overlays/image-overlay-manager.js', 'js/services/layer-order-service.js', 'js/services/layer-actions.js',
-    'js/services/history-manager.js', 'js/services/coordinate-system-service.js',
+    'js/services/history-manager.js', 'js/services/coordinate-system-service.js', 'js/services/map-measure.js',
     'js/services/calibration-service.js', 'js/services/official-calibration-service.js',
     'js/services/project-manager.js', 'js/services/session-recovery.js',
     'js/services/unsaved-work-guard.js', 'js/ui/tab-manager.js',

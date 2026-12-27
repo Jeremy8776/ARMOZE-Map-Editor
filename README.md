@@ -92,6 +92,8 @@ This launches the Electron desktop app.
 | Freehand tool | `D` |
 | Marker tool | `M` |
 | Route tool | `T` |
+| Measure tool | `K` |
+| Go to grid reference | `J` |
 | Grid and snap settings | `S` |
 | Fit view | `F` |
 | Open extractor | `Ctrl + Shift + T` |

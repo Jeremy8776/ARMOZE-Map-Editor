@@ -7,10 +7,12 @@
  *
  * Geometry is in map pixels. `unit` is how many map pixels one style pixel
  * covers: 1 / zoom in the editor, the chosen annotation scale in an export.
+ * `metresPerPixel` is the map scale, for range rings.
  */
 class ZoneShapePainter {
-    static draw(ctx, zone, { unit = 1, extraWidth = 0, createPattern = null } = {}) {
+    static draw(ctx, zone, { unit = 1, extraWidth = 0, createPattern = null, metresPerPixel = 1 } = {}) {
         if (zone.shape === 'marker') {
+            RangeRings.draw(ctx, zone, { unit, metresPerPixel });
             MarkerSymbols.draw(ctx, zone, { unit, highlight: extraWidth });
             return;
         }

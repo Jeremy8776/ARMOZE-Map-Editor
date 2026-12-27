@@ -15,7 +15,7 @@ const context = { console, TextEncoder, structuredClone, document: { getElementB
 context.window = context;
 vm.createContext(context);
 for (const file of [
-    'js/utils.js', 'js/zones/marker-catalog.js', 'js/services/project-sanitizer.js', 'js/zones/zone-geometry.js', 'js/services/coordinate-system-service.js',
+    'js/utils.js', 'js/zones/range-rings.js', 'js/zones/marker-catalog.js', 'js/services/project-sanitizer.js', 'js/zones/zone-geometry.js', 'js/services/coordinate-system-service.js',
     'js/services/calibration-service.js', 'js/services/workbench-plugin-template.js', 'js/services/workbench-plugin-generator.js',
     'js/services/workbench-reader-template.js', 'js/services/world-zone-reader.js', 'js/ui/world-zones-ui.js'
 ]) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });

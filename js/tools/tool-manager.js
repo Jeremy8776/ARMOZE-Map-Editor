@@ -19,7 +19,8 @@ class ToolManager {
             pen: new PenTool(canvasCore, zoneManager),
             freehand: new FreehandTool(canvasCore, zoneManager),
             marker: new MarkerTool(canvasCore, zoneManager),
-            route: new RouteTool(canvasCore, zoneManager)
+            route: new RouteTool(canvasCore, zoneManager),
+            measure: new MeasureTool(canvasCore)
         };
 
         this.activeOperation = null;
@@ -87,7 +88,8 @@ class ToolManager {
             tempShape: tool?.tempShape || null,
             closeLoopHover: tool?.closeLoopHover || false,
             snapPreview: tool?.snapPreview || null,
-            selectionBox: tool?.gestures?.boxRect() || null
+            selectionBox: tool?.gestures?.boxRect() || null,
+            measurement: tool?.measurement || null
         };
     }
 }

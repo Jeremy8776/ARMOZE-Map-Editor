@@ -55,6 +55,12 @@
     display: none;
 }
 
+.ring-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
 .property-item {
     display: flex;
     flex-direction: column;
