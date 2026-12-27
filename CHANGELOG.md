@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Icon, TIFF and font files ship with the app instead of loading from the internet, under a content security policy.
 - The app opens only existing local folders, runs only its bundled extractor tools, and blocks navigation away from its own pages.
 
+### Changed
+- **Build contents**: working notes, editor settings and log files are excluded from the packaged app.
+
 ### Removed
 - The extractor's Tools Directory setting.
 
