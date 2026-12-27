@@ -44,19 +44,14 @@ class ModExportUI {
         return !!result.dir;
     }
 
-    async send() {
+    /** Both buttons need a folder, and only one send may run at a time. */
+    async withFolder(task) {
         if (this.busy) return;
         this.busy = true;
         this.sendButton.disabled = true;
         try {
             if (!this.dir && !await this.chooseFolder()) return;
-            if (!this.app.applyCoordinateInputs()) return;
-            const scripts = this.app.exportHandler.buildModScripts(ExportHandler.readSettings(this.app));
-            if (!scripts) return;
-            const files = await this.writeScripts(scripts);
-            if (!files) return;
-            if (this.compile.checked) await this.checkCompile(files);
-            else await this.notifications.showAlert(ModExportUI.sentMessage(files), { title: 'Sent to Mod' });
+            await task();
         } catch (error) {
             await this.notifications.showAlert(error?.message || 'Could not send to the mod.', { title: 'Send Failed', tone: 'danger' });
         } finally {
@@ -65,13 +60,44 @@ class ModExportUI {
         }
     }
 
+    /** Only the plugin that reads zones back. It needs no zones on the map. */
+    sendReader() {
+        return this.withFolder(async () => {
+            const files = await this.writeScripts({ reader: WorkbenchReaderTemplate.source });
+            if (files) await this.notifications.showAlert(ModExportUI.sentMessage(files), { title: 'Sent to Mod' });
+        });
+    }
+
+    send() {
+        return this.withFolder(async () => {
+            if (!this.app.exportDialogUI.applyCoordinateInputs()) return;
+            if (this.app.exportHandler.isEmpty('all') || !await this.app.exportDialogUI.confirmCoordinates()) return;
+            const scripts = this.app.exportHandler.buildModScripts(ExportHandler.readSettings(this.app));
+            if (!scripts) return;
+            const files = await this.writeScripts(scripts);
+            if (!files) return;
+            if (this.compile.checked) await this.checkCompile(files);
+            else await this.notifications.showAlert(ModExportUI.sentMessage(files), { title: 'Sent to Mod' });
+        });
+    }
+
     /** @returns {Promise<string[]|null>} written files, or null when stopped */
     async writeScripts(scripts) {
+        const result = await this.sendWithApproval(approved => this.api.sendToMod({ scripts, approved }));
+        return result && result.files;
+    }
+
+    /**
+     * Send, and ask first when a file is not ours to replace.
+     * @param {(approved: Object) => Promise<Object>} send
+     * @returns {Promise<Object|null>} the result, or null when stopped
+     */
+    async sendWithApproval(send) {
         let approved = {};
         for (;;) {
-            const result = await this.api.sendToMod({ scripts, approved });
+            const result = await send(approved);
             if (!result.ok) throw new Error(result.error);
-            if (result.sent) return result.files;
+            if (result.sent) return result;
             // Ask again if a file changed while the question was open.
             const replace = await this.notifications.showConfirm(ModExportUI.conflictMessage(result.conflicts), {
                 title: 'Replace Files?', confirmLabel: 'Replace', cancelLabel: 'Keep My Files', tone: 'danger'
@@ -89,7 +115,7 @@ class ModExportUI {
     }
 
     static sentMessage(files) {
-        return `Written: ${files.join(' and ')}.`;
+        return `Written: ${files.join(', ')}.`;
     }
 
     static conflictMessage(conflicts) {

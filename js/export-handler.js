@@ -13,36 +13,44 @@ class ExportHandler {
 
     /** Settings from the export window and the open map. */
     static readSettings(app) {
-        const { textureSuffix, resizePow2, baseName } = app.elements;
         const tab = app.tabManager.getActiveTab();
         return {
             coordinateSystem: app.coordinateSystem.getSettings(),
-            textureSuffix: textureSuffix?.value || Constants.DEFAULT_TEXTURE_SUFFIX,
-            resizeToPow2: resizePow2?.checked ?? true,
-            baseName: baseName?.value || Constants.DEFAULT_EXPORT_FILENAME,
+            calibrated: !!tab?.calibrated,
+            textureSuffix: Constants.DEFAULT_TEXTURE_SUFFIX,
+            resizeToPow2: app.elements.resizePow2.checked,
+            annotationMode: document.getElementById('annotationMode')?.value || 'readable',
+            baseName: Constants.DEFAULT_EXPORT_FILENAME,
             imageFormat: document.getElementById('imageFormat')?.value || 'png',
             mapName: tab?.sourceName || tab?.name || ''
         };
     }
 
-    export(format, settings = {}) {
-        const zones = this.zoneManager.getZones();
-        const overlays = this.imageOverlayManager?.serializeOverlays?.() || [];
-        const needsZoneGeometry = format === 'enfusion' || format === 'json' || format === 'workbench' || format === 'all';
-        if (needsZoneGeometry && zones.length === 0) {
-            this.notificationService?.showAlert('No zones to export!', { title: 'Nothing to Export' });
-            return;
-        }
-        if (!needsZoneGeometry && zones.length === 0 && overlays.length === 0) {
-            this.notificationService?.showAlert('No zones or branding images to export!', { title: 'Nothing to Export' });
-            return;
-        }
+    static usesWorldCoordinates(format) {
+        return !format.startsWith('image');
+    }
 
+    /** Tells the user when there is nothing to put in this export. */
+    isEmpty(format) {
+        const hasZones = this.zoneManager.getZones().length > 0;
+        if (hasZones) return false;
+        if (ExportHandler.usesWorldCoordinates(format)) {
+            this.notificationService?.showAlert('No zones to export!', { title: 'Nothing to Export' });
+            return true;
+        }
+        if (this.imageOverlayManager?.serializeOverlays?.().length) return false;
+        this.notificationService?.showAlert('No zones or branding images to export!', { title: 'Nothing to Export' });
+        return true;
+    }
+
+    export(format, settings = {}) {
+        if (this.isEmpty(format)) return;
+        const zones = this.zoneManager.getZones();
         const transformedZones = this.prepareZones(zones, settings);
 
         switch (format) {
-            case 'enfusion': this.exportEnfusion(transformedZones); break;
-            case 'json': this.exportJSON(transformedZones); break;
+            case 'enfusion': this.exportEnfusion(transformedZones, settings); break;
+            case 'json': this.exportJSON(transformedZones, settings); break;
             case 'image': this.exportImage(settings); break;
             case 'image_with_map': this.exportImage({ ...settings, includeMap: true, baseName: (settings.baseName || 'map_overlay') + '_full' }); break;
             case 'workbench': this.exportWorkbenchPlugin(transformedZones, settings.mapName); break;
@@ -62,15 +70,12 @@ class ExportHandler {
 
     /** Both scripts a mod needs, or null after telling the user there are no zones. */
     buildModScripts(settings = {}) {
-        const zones = this.zoneManager.getZones();
-        if (zones.length === 0) {
-            this.notificationService?.showAlert('No zones to export!', { title: 'Nothing to Export' });
-            return null;
-        }
-        const prepared = this.prepareZones(zones, settings);
+        if (this.isEmpty('all')) return null;
+        const prepared = this.prepareZones(this.zoneManager.getZones(), settings);
         return {
-            game: this.buildEnfusionScript(prepared),
-            workbench: ScriptGenerator.generateWorkbenchPlugin(prepared, { mapName: settings.mapName })
+            game: this.buildEnfusionScript(prepared, settings),
+            workbench: ScriptGenerator.generateWorkbenchPlugin(prepared, { mapName: settings.mapName }),
+            reader: WorkbenchReaderTemplate.source
         };
     }
 
@@ -81,23 +86,27 @@ class ExportHandler {
         return this.coordinateSystem.transformZone(zone);
     }
 
-    exportEnfusion(zones) {
-        Utils.downloadFile(this.buildEnfusionScript(zones), 'SCR_ZoneManagerComponent.c', 'text/plain');
+    exportEnfusion(zones, settings) {
+        Utils.downloadFile(this.buildEnfusionScript(zones, settings), 'SCR_ZoneManagerComponent.c', 'text/plain');
     }
 
-    buildEnfusionScript(zones) {
-        return ScriptGenerator.generateEnfusionManager(zones, this.getEnfusionType, this.hexToInt, this.escapeString);
+    buildEnfusionScript(zones, settings = {}) {
+        return ScriptGenerator.generateEnfusionManager(zones, this.getEnfusionType, this.hexToInt, this.escapeString, settings);
     }
 
-    exportJSON(zones) {
-        const data = { version: "1.3.2", generated: new Date().toISOString(), zones: zones.map(z => ({...z, bounds: z.points ? Utils.getPolygonBounds(z.points) : null})) };
+    exportJSON(zones, { coordinateSystem, calibrated } = {}) {
+        const map = coordinateSystem ? { coordinateSystem: { ...coordinateSystem, calibrated: !!calibrated } } : {};
+        const data = { version: "1.3.2", generated: new Date().toISOString(), ...map, zones: zones.map(z => ({...z, bounds: z.points ? Utils.getPolygonBounds(z.points) : null})) };
         Utils.downloadFile(JSON.stringify(data, null, 2), 'zones.json', 'application/json');
     }
 
     exportImage(settings = {}) {
         const canvas = this.renderer.exportAsImage(settings);
-        if (!canvas) return;
-        const finalCanvas = settings.resizeToPow2 !== false ? this.resizeToPowerOf2(canvas) : canvas;
+        if (!canvas) {
+            this.notificationService?.showAlert('Open the map first. The image is drawn at the size of the map.', { title: 'No Map Open' });
+            return;
+        }
+        const finalCanvas = settings.resizeToPow2 ? this.resizeToPowerOf2(canvas) : canvas;
         const fmt = settings.imageFormat === 'tiff' ? 'tiff' : 'png';
         const ext = fmt === 'tiff' ? '.tiff' : '.png';
         const filename = `${settings.baseName || 'zone_overlay'}${settings.textureSuffix || '_A'}${ext}`;
@@ -114,14 +123,13 @@ class ExportHandler {
     }
 
     exportAll(zones, settings = {}) {
-        this.exportEnfusion(zones);
-        this.exportJSON(zones);
+        this.exportEnfusion(zones, settings);
+        this.exportJSON(zones, settings);
         this.exportImage(settings);
     }
 
     resizeToPowerOf2(canvas) {
-        const nextPow2 = (n) => Math.pow(2, Math.ceil(Math.log2(n)));
-        const w = nextPow2(canvas.width), h = nextPow2(canvas.height);
+        const { width: w, height: h } = ExportImageOptions.outputSize(canvas.width, canvas.height, true);
         if (w === canvas.width && h === canvas.height) return canvas;
         const res = document.createElement('canvas');
         res.width = w; res.height = h;

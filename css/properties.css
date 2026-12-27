@@ -23,6 +23,44 @@
     display: none;
 }
 
+/* Markers and routes: their own settings, without the ones that do not apply. */
+.marker-property-group,
+.marker-property-group .marker-only,
+.marker-property-group .route-only {
+    display: none;
+}
+
+.zone-inspector-panel.is-marker-mode:not(.is-overlay-mode) .marker-property-group,
+.zone-inspector-panel.is-route-mode:not(.is-overlay-mode) .marker-property-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.zone-inspector-panel.is-marker-mode .marker-only,
+.zone-inspector-panel.is-route-mode .route-only {
+    display: flex;
+}
+
+#markerPrefabItem[hidden],
+#markerPrefab[hidden] {
+    display: none;
+}
+
+.zone-inspector-panel.is-marker-mode .property-item:has(#zoneProfile),
+.zone-inspector-panel.is-route-mode .property-item:has(#zoneProfile),
+.zone-inspector-panel.is-marker-mode [data-accordion="border"],
+.zone-inspector-panel.is-marker-mode [data-accordion="pattern"],
+.zone-inspector-panel.is-route-mode [data-accordion="pattern"] {
+    display: none;
+}
+
+.ring-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
 .property-item {
     display: flex;
     flex-direction: column;

@@ -9,7 +9,7 @@ class ZoneLabelUtils {
 
     getZoneCenter(zone) {
         if (!zone) return null;
-        if (zone.shape === 'circle') {
+        if (zone.shape === 'circle' || zone.shape === 'marker') {
             return { x: zone.cx, y: zone.cy };
         }
         if (zone.shape === 'rectangle') {
@@ -23,6 +23,13 @@ class ZoneLabelUtils {
             return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
         }
         return null;
+    }
+
+    /** Where a label sits before the user drags it: the middle of a zone, or under a marker. */
+    getLabelAnchor(zone, unit = 1 / this.core.zoom, fontSize = this.getLabelFontSize(zone)) {
+        const center = this.getZoneCenter(zone);
+        if (zone?.shape !== 'marker') return center;
+        return { x: center.x, y: center.y + (MarkerSymbols.HALF_HEIGHT + 6) * unit + fontSize / 2 };
     }
 
     getBaseLabelFontSize(zone) {
@@ -75,6 +82,8 @@ class ZoneLabelUtils {
 
     getActiveLabelMode(zone) {
         if (!zone || zone.showLabel === false) return 'hidden';
+        if (zone.shape === 'marker') return 'floating';
+        if (zone.routeType === 'phase') return 'phase_ends';
         if (zone.patternLabelMode === 'checker_embed') return 'pattern_checker';
         if (zone.borderLabelMode === 'dash_alt') return 'border_dash_alt';
         if (zone.borderLabelMode === 'repeat') return 'border_repeat';
@@ -82,34 +91,7 @@ class ZoneLabelUtils {
     }
 
     getZoneBounds(zone) {
-        if (zone.shape === 'circle') {
-            return {
-                x: zone.cx - zone.radius,
-                y: zone.cy - zone.radius,
-                width: zone.radius * 2,
-                height: zone.radius * 2
-            };
-        }
-        if (zone.shape === 'rectangle') {
-            return {
-                x: zone.x,
-                y: zone.y,
-                width: zone.width,
-                height: zone.height
-            };
-        }
-        if (zone.shape === 'line') {
-            return {
-                x: Math.min(zone.x1, zone.x2),
-                y: Math.min(zone.y1, zone.y2),
-                width: Math.abs(zone.x2 - zone.x1),
-                height: Math.abs(zone.y2 - zone.y1)
-            };
-        }
-        if (zone.points?.length) {
-            return Utils.getPolygonBounds(zone.points);
-        }
-        return null;
+        return ZoneGeometry.bounds(zone);
     }
 
     applyZonePath(ctx, zone) {
@@ -132,7 +114,7 @@ class ZoneLabelUtils {
             for (let i = 1; i < zone.points.length; i++) {
                 ctx.lineTo(zone.points[i].x, zone.points[i].y);
             }
-            ctx.closePath();
+            if (!ZoneGeometry.isOpen(zone)) ctx.closePath();
         }
     }
 
@@ -168,7 +150,8 @@ class ZoneLabelUtils {
 
         if (zone.points?.length) {
             const segments = [];
-            for (let i = 0; i < zone.points.length; i++) {
+            const count = zone.points.length - (ZoneGeometry.isOpen(zone) ? 1 : 0);
+            for (let i = 0; i < count; i++) {
                 const start = zone.points[i];
                 const end = zone.points[(i + 1) % zone.points.length];
                 segments.push({ x1: start.x, y1: start.y, x2: end.x, y2: end.y });

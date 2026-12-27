@@ -13,6 +13,8 @@ class ZoneSnapPreviewBuilder {
             edgeSegments: []
         };
 
+        if (zone.shape === 'marker') return preview;
+
         if (zone.shape === 'rectangle') {
             preview.edgeSegments = [
                 { x1: zone.x, y1: zone.y, x2: zone.x + zone.width, y2: zone.y },

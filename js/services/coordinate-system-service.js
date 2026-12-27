@@ -76,7 +76,7 @@ class CoordinateSystemService {
             const center = this.mapToWorld({ x: zone.cx, y: zone.cy });
             transformed.cx = center.x;
             transformed.cy = center.z;
-            transformed.radius = this.mapLengthToWorld(zone.radius || 0);
+            if (zone.shape !== 'marker') transformed.radius = this.mapLengthToWorld(zone.radius || 0);
         } else if (
             zone.x !== undefined && zone.y !== undefined &&
             zone.width !== undefined && zone.height !== undefined

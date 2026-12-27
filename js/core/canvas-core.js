@@ -133,6 +133,15 @@ class CanvasCore {
         this.requestRender();
     }
 
+    /** Put a map point in the middle of the view. */
+    centerOn({ x, y }, zoom = this.zoom) {
+        this.zoom = Utils.clamp(zoom, this.minZoom, this.maxZoom);
+        this.panX = this.canvas.width / 2 - x * this.zoom;
+        this.panY = this.canvas.height / 2 - y * this.zoom;
+        this.onZoomChanged?.(Math.round(this.zoom * 100));
+        this.requestRender();
+    }
+
     /**
      * Pan the view
      */

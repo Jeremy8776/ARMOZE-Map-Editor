@@ -145,7 +145,7 @@ class ImageOverlayRenderer {
         const ctx = this.core.ctx;
         const handleSize = 8 / this.core.zoom;
         const handles = this.imageOverlayManager.getSelectionHandles(overlay);
-        const rotationHandle = this.imageOverlayManager.getRotationHandle(overlay);
+        const rotationHandle = overlay.locked ? null : this.imageOverlayManager.getRotationHandle(overlay);
         const topMid = handles.length >= 2
             ? {
                 x: (handles[0].x + handles[1].x) / 2,
@@ -183,7 +183,7 @@ class ImageOverlayRenderer {
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1 / this.core.zoom;
 
-        for (const handle of handles) {
+        for (const handle of overlay.locked ? [] : handles) {
             ctx.beginPath();
             ctx.rect(handle.x - handleSize / 2, handle.y - handleSize / 2, handleSize, handleSize);
             ctx.fill();

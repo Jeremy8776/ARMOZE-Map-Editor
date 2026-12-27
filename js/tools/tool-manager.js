@@ -3,7 +3,7 @@
  * Manages active tool state and delegates to specific tool implementations
  */
 class ToolManager {
-    constructor(canvasCore, zoneManager, imageOverlayManager = null, layerOrderService = null) {
+    constructor(canvasCore, zoneManager, imageOverlayManager = null, layerOrderService = null, checkSight = () => null) {
         this.core = canvasCore;
         this.zoneManager = zoneManager;
         this.imageOverlayManager = imageOverlayManager;
@@ -17,7 +17,11 @@ class ToolManager {
             circle: new CircleTool(canvasCore, zoneManager),
             line: new LineTool(canvasCore, zoneManager),
             pen: new PenTool(canvasCore, zoneManager),
-            freehand: new FreehandTool(canvasCore, zoneManager)
+            freehand: new FreehandTool(canvasCore, zoneManager),
+            marker: new MarkerTool(canvasCore, zoneManager),
+            route: new RouteTool(canvasCore, zoneManager),
+            measure: new MeasureTool(canvasCore),
+            sight: new SightTool(canvasCore, checkSight)
         };
 
         this.activeOperation = null;
@@ -84,7 +88,10 @@ class ToolManager {
             points: tool?.drawingPoints || [],
             tempShape: tool?.tempShape || null,
             closeLoopHover: tool?.closeLoopHover || false,
-            snapPreview: tool?.snapPreview || null
+            snapPreview: tool?.snapPreview || null,
+            selectionBox: tool?.gestures?.boxRect() || null,
+            measurement: tool?.measurement || null,
+            sight: tool?.sight || null
         };
     }
 }

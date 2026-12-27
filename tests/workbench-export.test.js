@@ -13,6 +13,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+/** Braces in code, not in the text of a string. */
+const count = (script, brace) => script.replace(/"[^"\n]*"/g, '').split(brace).length;
+
 function loadScriptExport(relativePath, exportName, extraContext = {}) {
     const absolutePath = path.join(__dirname, '..', relativePath);
     const source = fs.readFileSync(absolutePath, 'utf8');
@@ -152,7 +155,7 @@ test('Workbench plugin is guarded for Workbench-only compilation and is empty-sa
     assert.match(script, /class ARMOZE_ImportZonesPlugin : WorkbenchPlugin/);
     assert.match(script, /wbModules: \{ "WorldEditor" \}/);
     // Braces must balance or the file cannot compile.
-    assert.equal((script.match(/\{/g) || []).length, (script.match(/\}/g) || []).length);
+    assert.equal(count(script, '{'), count(script, '}'));
 });
 
 test('Workbench import and clean-up share one undo action', () => {
@@ -186,7 +189,7 @@ test('EnfusionScript export tolerates a zone with no opacity and initialises its
     assert.match(script, /zone\.m_fOpacity = 1\.00;/);
     assert.match(script, /override void OnPostInit\(IEntity owner\)/, 'InitZones must actually be called');
     assert.match(script, /InitZones\(\);/);
-    assert.equal((script.match(/\{/g) || []).length, (script.match(/\}/g) || []).length);
+    assert.equal(count(script, '{'), count(script, '}'));
 });
 
 test('EnfusionScript export declares the component class Workbench needs', () => {
@@ -210,7 +213,7 @@ test('EnfusionScript export names no member after an engine type', () => {
     const script = enfusionScript([CIRCLE, RECT, LINE, POLY]);
     const body = script.match(/class ZoneDefinition \{([\s\S]*?)void ZoneDefinition/)[1];
     const members = [...body.matchAll(/(\w+);/g)].map(match => match[1]);
-    assert.equal(members.length, 11);
+    assert.equal(members.length, 12);
     for (const member of members) {
         assert.match(member, /^m_/, `${member} can clash with an engine type such as Shape or Color`);
     }

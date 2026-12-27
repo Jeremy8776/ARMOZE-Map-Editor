@@ -110,30 +110,34 @@ class LayerOrderService {
         return true;
     }
 
-    moveLayerToTopIndex(kind, id, targetIndex, options = {}) {
+    /**
+     * Move every layer that `isMoved` matches to the place of the layer at
+     * `targetIndex` (top first). They keep their own order and end up together:
+     * below the target when they come from above it, and above it otherwise.
+     */
+    moveLayers(isMoved, targetIndex, options = {}) {
         this.ensureLayerOrders({ persist: true });
         const layers = this.getLayers({ order: 'top-first' });
-        const currentIndex = layers.findIndex(layer => layer.kind === kind && layer.id === id);
-        if (currentIndex === -1) return false;
+        const moved = layers.filter(isMoved);
+        if (!moved.length) return false;
 
-        const boundedTargetIndex = Math.max(0, Math.min(targetIndex, layers.length - 1));
-        if (boundedTargetIndex === currentIndex) return false;
+        const index = Math.max(0, Math.min(targetIndex, layers.length - 1));
+        const rest = layers.filter(layer => !isMoved(layer));
+        const isBelow = layers.indexOf(moved[0]) < index && !isMoved(layers[index]);
+        const at = layers.slice(0, index).filter(layer => !isMoved(layer)).length + (isBelow ? 1 : 0);
+        const next = [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+        if (next.every((layer, position) => layer === layers[position])) return false;
 
-        const [movedLayer] = layers.splice(currentIndex, 1);
-        layers.splice(boundedTargetIndex, 0, movedLayer);
-
-        const bottomFirst = [...layers].reverse();
-        bottomFirst.forEach((layer, index) => {
-            layer.item.layerOrder = index;
+        next.reverse().forEach((layer, position) => {
+            layer.item.layerOrder = position;
         });
-
-        if (options.persist !== false) {
-            this.persist();
-        }
-        if (options.render !== false) {
-            this.requestRender();
-        }
+        if (options.persist !== false) this.persist();
+        if (options.render !== false) this.requestRender();
         return true;
+    }
+
+    moveLayerToTopIndex(kind, id, targetIndex, options = {}) {
+        return this.moveLayers(layer => layer.kind === kind && layer.id === id, targetIndex, options);
     }
 
     placeLayerOnTop(kind, id, options = {}) {

@@ -142,8 +142,8 @@ function createUI(responses, answers) {
     const ModExportUI = vm.runInNewContext(`${source};ModExportUI`, context);
     const seen = { sent: [], alerts: [], asked: [] };
     const app = {
-        applyCoordinateInputs: () => true,
-        exportHandler: { buildModScripts: () => SCRIPTS },
+        exportDialogUI: { applyCoordinateInputs: () => true, confirmCoordinates: async () => true },
+        exportHandler: { isEmpty: () => false, buildModScripts: () => SCRIPTS },
         notificationService: {
             showAlert: async (message, options) => { seen.alerts.push([options.title, message]); },
             showConfirm: async (message) => { seen.asked.push(message); return answers.shift(); },

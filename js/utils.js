@@ -236,26 +236,27 @@ const Utils = {
      * Offset a zone's position by a given amount
      * Used by copy/paste/duplicate operations
      * @param {Object} zone - Zone object to offset (mutated in place)
-     * @param {number} offset - Offset amount in pixels
+     * @param {number} dx - Offset in pixels
+     * @param {number} dy - Vertical offset, the same as dx when left out
      * @returns {Object} The same zone object (for chaining)
      */
-    offsetZone(zone, offset) {
+    offsetZone(zone, dx, dy = dx) {
         if (zone.cx !== undefined) {
-            zone.cx += offset;
-            zone.cy += offset;
+            zone.cx += dx;
+            zone.cy += dy;
         }
         if (zone.x !== undefined) {
-            zone.x += offset;
-            zone.y += offset;
+            zone.x += dx;
+            zone.y += dy;
         }
         if (zone.x1 !== undefined) {
-            zone.x1 += offset;
-            zone.y1 += offset;
-            zone.x2 += offset;
-            zone.y2 += offset;
+            zone.x1 += dx;
+            zone.y1 += dy;
+            zone.x2 += dx;
+            zone.y2 += dy;
         }
         if (zone.points) {
-            zone.points = zone.points.map(p => ({ x: p.x + offset, y: p.y + offset }));
+            zone.points = zone.points.map(p => ({ x: p.x + dx, y: p.y + dy }));
         }
         return zone;
     },

@@ -35,10 +35,13 @@ class ZoneCoordinateEditor {
     }
 
     isSupportedShape(zone) {
-        return ['circle', 'rectangle', 'line'].includes(zone.shape) || Array.isArray(zone.points);
+        return ['circle', 'rectangle', 'line', 'marker'].includes(zone.shape) || Array.isArray(zone.points);
     }
 
     getFieldsHtml(zone) {
+        if (zone.shape === 'marker') {
+            return this.fieldGrid([['X (east)', 'centerX', zone.cx], ['Z (north)', 'centerZ', zone.cy]]);
+        }
         if (zone.shape === 'circle') {
             return this.fieldGrid([
                 ['Center X (east)', 'centerX', zone.cx],
@@ -92,6 +95,7 @@ class ZoneCoordinateEditor {
     }
 
     getSummary(zone) {
+        if (zone.shape === 'marker') return `X ${this.formatNumber(zone.cx)} · Z ${this.formatNumber(zone.cy)}`;
         if (zone.shape === 'circle') {
             return `X ${this.formatNumber(zone.cx)} · Z ${this.formatNumber(zone.cy)} · R ${this.formatNumber(zone.radius)} m`;
         }
@@ -141,6 +145,12 @@ class ZoneCoordinateEditor {
             if (!Number.isFinite(values[name])) throw new Error('Enter a valid number for every coordinate.');
         });
 
+        if (shape === 'marker') {
+            requireFinite(['centerX', 'centerZ']);
+            const position = coordinateSystem.worldToMap({ x: values.centerX, z: values.centerZ });
+            return { cx: position.x, cy: position.y };
+        }
+
         if (shape === 'circle') {
             requireFinite(['centerX', 'centerZ', 'radius']);
             if (values.radius <= 0) throw new Error('Radius must be greater than zero.');
@@ -173,7 +183,7 @@ class ZoneCoordinateEditor {
             requireFinite(['startX', 'startZ', 'endX', 'endZ']);
             const start = coordinateSystem.worldToMap({ x: values.startX, z: values.startZ });
             const end = coordinateSystem.worldToMap({ x: values.endX, z: values.endZ });
-            return { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+            return { x1: start.x, y1: start.y, x2: end.x, y2: end.y, points: [start, end] };
         }
 
         if (Array.isArray(values.points) && values.points.length) {

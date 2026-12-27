@@ -49,7 +49,7 @@ ARMOZE is an Electron desktop editor for building map overlays and gameplay zone
 - One-click in-app updates via electron-updater
 
 ### Drawing and editing
-- Select, pan, rectangle, circle, line, pen, and freehand tools
+- Select, pan, rectangle, circle, line, pen, freehand, marker, and route tools
 - Snap-to-grid toggle with visual snap feedback
 - Move, resize, duplicate, delete, and hide zones
 - Floating zone properties panel anchored to the selected zone
@@ -67,6 +67,7 @@ ARMOZE is an Electron desktop editor for building map overlays and gameplay zone
 - EnfusionScript export
 - Workbench Plugin export
 - PNG / TIFF overlay export (image overlay or map + overlay composite)
+- Overlay sent straight to the in-game 2D map of your mod, with no image import
 - JSON config export
 - Coordinate foundation controls with origin offset, map scale, invert-Y, and calibration
 - Save/load full projects as JSON
@@ -90,14 +91,27 @@ This launches the Electron desktop app.
 | Line tool | `L` |
 | Pen tool | `P` |
 | Freehand tool | `D` |
-| Toggle snap | `S` |
+| Marker tool | `M` |
+| Route tool | `T` |
+| Measure tool | `K` |
+| Terrain | `H` |
+| Line of sight | `I` |
+| Briefing slides | `B` |
+| Mission templates | `N` |
+| Put the overlay on the in-game map | `O` |
+| Go to grid reference | `J` |
+| Grid and snap settings | `S` |
 | Fit view | `F` |
 | Open extractor | `Ctrl + Shift + T` |
 | Open documentation | `?` |
 | Export | `Ctrl + E` |
 | Undo | `Ctrl + Z` |
 | Redo | `Ctrl + Y` |
-| Delete selected zone | `Delete` / `Backspace` |
+| Select all | `Ctrl + A` |
+| Copy, paste, duplicate | `Ctrl + C`, `Ctrl + V`, `Ctrl + D` |
+| Group, ungroup | `Ctrl + G`, `Ctrl + Shift + G` |
+| Lock, unlock | `Ctrl + L` |
+| Delete selected zones | `Delete` / `Backspace` |
 
 ## Documentation
 

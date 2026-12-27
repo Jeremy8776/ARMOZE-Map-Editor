@@ -34,6 +34,7 @@ class ToolbarUI {
     }
 
     setActiveTool(toolName) {
+        this.element?.querySelector('#btnSight')?.classList.toggle('active', toolName === 'sight');
         this.toolButtons.forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tool === toolName);
         });

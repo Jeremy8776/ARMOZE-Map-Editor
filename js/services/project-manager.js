@@ -12,7 +12,9 @@ class ProjectManager {
         return {
             zones: ProjectSanitizer.zones(projectData.zones),
             overlays: ProjectSanitizer.overlays(projectData.overlays),
-            coordinateSystem: ProjectSanitizer.coordinateSystem(projectData.coordinateSystem)
+            coordinateSystem: ProjectSanitizer.coordinateSystem(projectData.coordinateSystem),
+            calibrated: projectData.calibrated === true,
+            briefing: BriefingModel.clean(projectData.briefing)
         };
     }
 
@@ -22,8 +24,9 @@ class ProjectManager {
     async saveProject() {
         const zones = this.app.zoneManager.getZones();
         const overlays = this.app.imageOverlayManager.serializeOverlays();
-        if (zones.length === 0 && overlays.length === 0) {
-            this.app.notificationService?.showAlert('No zones or branding images to save.', { title: 'Nothing to Save' });
+        const briefing = BriefingModel.clean(this.app.tabManager?.getActiveTab()?.briefing);
+        if (zones.length === 0 && overlays.length === 0 && !briefing) {
+            this.app.notificationService?.showAlert('No zones, branding images or briefing slides to save.', { title: 'Nothing to Save' });
             return;
         }
 
@@ -32,7 +35,9 @@ class ProjectManager {
             created: new Date().toISOString(),
             zones: zones,
             overlays: overlays,
-            coordinateSystem: this.app.coordinateSystem.getSettings()
+            coordinateSystem: this.app.coordinateSystem.getSettings(),
+            calibrated: !!this.app.tabManager?.isCalibrated(),
+            briefing
         };
 
         const json = JSON.stringify(projectData, null, 2);
@@ -86,10 +91,11 @@ class ProjectManager {
                 return;
             }
 
-            const hasExistingState = this.app.zoneManager.getZones().length > 0 || this.app.imageOverlayManager.hasOverlays();
+            const hasExistingState = this.app.zoneManager.getZones().length > 0 || this.app.imageOverlayManager.hasOverlays()
+                || !!BriefingModel.clean(this.app.tabManager.getActiveTab()?.briefing);
             if (hasExistingState) {
                 const ok = await this.app.notificationService?.showConfirm(
-                    'Loading a project will replace all current zones and branding images. Continue?',
+                    'Loading a project will replace all current zones, branding images and briefing slides. Continue?',
                     { title: 'Replace Current Project?', confirmLabel: 'Replace', tone: 'danger' }
                 );
                 if (!ok) return;
@@ -99,10 +105,11 @@ class ProjectManager {
             this.app.zoneManager.zones = normalizedProject.zones;
             if (normalizedProject.coordinateSystem) {
                 this.app.coordinateSystem.setSettings(normalizedProject.coordinateSystem);
-                if (tab) tab.calibrated = !TabManager.isUncalibrated(normalizedProject.coordinateSystem);
+                if (tab) tab.calibrated = normalizedProject.calibrated || !TabManager.isUncalibrated(normalizedProject.coordinateSystem);
             }
             // With no map open yet, the next map picks this project up.
-            if (!tab) this.app.sessionRecovery.noteProjectLoaded(normalizedProject.coordinateSystem);
+            if (!tab) this.app.sessionRecovery.noteProjectLoaded(normalizedProject);
+            else tab.briefing = normalizedProject.briefing;
             this.app.imageOverlayManager.setOverlays(normalizedProject.overlays, { persist: true, keepSelection: false });
             this.app.layerOrderService?.ensureLayerOrders({ persist: true });
             this.app.zoneManager.saveToStorage();

@@ -14,7 +14,7 @@ class ZonePropertiesUI {
             this.app.zoneListUI?.updateZoneList();
         }, 140);
         this.shell = new ZoneInspectorShell(this);
-        this.coordinateEditor = new ZoneCoordinateEditor(this);
+        this.sections = [new MarkerEditor(this), new ZoneCoordinateEditor(this), new ArrangePanel(this)];
     }
 
     /**
@@ -99,7 +99,7 @@ class ZonePropertiesUI {
 
         this.createOverlayInspectorControls();
         this.shell.initPanelInteractions();
-        this.coordinateEditor.init();
+        this.sections.forEach(section => section.init());
         this.setupAccordionInteractions();
         this.quickColors = ['#00ff88', '#ff4757', '#0066ff', '#f1c40f', '#9b59b6', '#ffffff'];
 
@@ -429,6 +429,7 @@ class ZonePropertiesUI {
         setSlider('patternThickness', zone.patternThickness || 2, 'px');
         setSlider('patternDensity', zone.patternDensity || 20, '');
         setSlider('patternAngle', zone.patternAngle || 0, '°');
+        setSlider('labelRotation', zone.labelRotation || 0, '°');
 
         // Label styling
         if (this.elements.showLabel) this.elements.showLabel.checked = zone.showLabel !== false;
@@ -455,7 +456,7 @@ class ZonePropertiesUI {
         this.updateIntegratedLabelControls(zone);
         this.updateLabelOptionsVisibility();
         this.updateLabelPositionInfo(zone);
-        this.coordinateEditor.render(zone);
+        this.sections.forEach(section => section.render(zone));
         this.syncAccordionSummaries();
 
         this.updateZoneDataReadout(zone);
@@ -471,7 +472,7 @@ class ZonePropertiesUI {
 
         this.elements.floatingControls?.classList.add('is-overlay-mode');
         this.shell.setInspectorMode('overlay');
-        this.coordinateEditor.render(null);
+        this.sections.forEach(section => section.render(null));
 
         if (!isRefresh) {
             this.setInspectorCollapsed(false);
@@ -518,9 +519,6 @@ class ZonePropertiesUI {
     }
 
     /**
-     * Get screen-space bounding box for a zone
-     */
-    /**
      * Update label options visibility based on showLabel checkbox
      */
     updateLabelOptionsVisibility() {
@@ -560,7 +558,7 @@ class ZonePropertiesUI {
         const currentName = this.elements.floatingZoneName ? this.elements.floatingZoneName.textContent : 'Zone';
         const finalName = labelTextValue || currentName;
 
-        const updatedZone = this.app.zoneManager.updateZone(this.app.zoneManager.selectedZoneId, {
+        const updatedZone = this.app.zoneManager.updateSelection({
             name: finalName,
             profileId: this.elements.zoneProfile ? this.elements.zoneProfile.value : 'custom',
             style: this.elements.zoneStyle ? this.elements.zoneStyle.value : 'solid',
@@ -672,10 +670,7 @@ class ZonePropertiesUI {
      */
     deleteSelectedZone() {
         if (!this.app.zoneManager.selectedZoneId) return;
-        this.app.zoneManager.deleteZone(this.app.zoneManager.selectedZoneId);
-        this.hideFloatingControls();
-        this.app.zoneListUI.updateZoneList();
-        this.app.updateUI();
+        this.app.layerActions.deleteSelected();
     }
 }
 

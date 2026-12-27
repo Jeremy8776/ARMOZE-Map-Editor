@@ -29,7 +29,7 @@ ARMOZE no longer bundles full-resolution maps inside the installer. Instead, `Ma
 | Zoom | Mouse wheel |
 | Pan | Pan tool or middle mouse drag |
 | Fit View | `F` |
-| Toggle snap | `S` |
+| Grid and snap settings | `S` |
 
 The workspace is designed as a full-bleed map layer with toolbar, tabs, layers, and the floating properties panel overlaid on top.
 

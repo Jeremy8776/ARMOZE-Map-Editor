@@ -128,22 +128,13 @@ class EventHandler {
         // Skip all other shortcuts if typing
         if (isTyping) return;
 
-        // Delete selected zone (only when not typing)
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-            const selectedOverlay = this.imageOverlayManager?.getSelectedOverlay();
-            if (selectedOverlay) {
-                e.preventDefault();
-                this.imageOverlayManager.deleteOverlay(selectedOverlay.id);
-                return;
-            }
-        }
-
-        if ((e.key === 'Delete' || e.key === 'Backspace') && this.zoneManager.selectedZoneId) {
+        // Enter finishes a path. A focused button keeps its own Enter.
+        const drawing = this.toolManager.getActiveTool();
+        if (e.key === 'Enter' && drawing?.finishShape && drawing.drawingPoints.length) {
             e.preventDefault();
-            this.zoneManager.deleteZone(this.zoneManager.selectedZoneId);
+            drawing.finishShape();
             return;
         }
-
     }
 }
 

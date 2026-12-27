@@ -38,7 +38,8 @@ class SessionRecovery {
             mapKey: CalibrationService.getCalibrationKey(tab.image.width, tab.image.height, tab.sourceName),
             mapName: tab.name,
             dirty: !!tab.dirty,
-            coordinateSystem: this.app.coordinateSystem.getSettings()
+            coordinateSystem: this.app.coordinateSystem.getSettings(),
+            briefing: BriefingModel.clean(tab.briefing)
         };
         try {
             localStorage.setItem(this.metaKey, JSON.stringify(meta));
@@ -48,9 +49,16 @@ class SessionRecovery {
     }
 
     /** A project was loaded with no map open. */
-    noteProjectLoaded(coordinateSystem) {
+    noteProjectLoaded({ coordinateSystem, calibrated, briefing }) {
         this.projectSettings = coordinateSystem;
+        this.projectCalibrated = calibrated;
+        this.projectBriefing = briefing;
         // The autosave now holds this project, not the last session's map.
+        this.forgetSession();
+    }
+
+    /** The last map was closed, so nothing of it may come back. */
+    forgetSession() {
         this.meta = null;
         localStorage.removeItem(this.metaKey);
     }
@@ -61,15 +69,18 @@ class SessionRecovery {
 
         const zones = this.app.zoneManager.getZones();
         const overlays = this.app.imageOverlayManager.serializeOverlays();
-        if (!zones.length && !overlays.length) return this.held;
-
         const isProject = this.projectSettings !== undefined;
+        const briefing = isProject ? this.projectBriefing : BriefingModel.clean(this.meta?.briefing);
+        if (!zones.length && !overlays.length && !briefing) return this.held;
+
         const work = {
             zones: Utils.deepClone(zones),
             overlays: Utils.deepClone(overlays),
             isProject,
             mapKey: isProject ? null : this.meta?.mapKey,
             mapName: isProject ? null : this.meta?.mapName,
+            briefing,
+            calibrated: isProject && this.projectCalibrated,
             dirty: isProject ? false : this.meta?.dirty !== false,
             coordinateSystem: ProjectSanitizer.coordinateSystem(
                 isProject ? this.projectSettings : this.meta?.coordinateSystem
@@ -100,10 +111,12 @@ class SessionRecovery {
         work.offered = true;
 
         const tabId = this.app.tabManager.getActiveTab().id;
-        const count = work.zones.length + work.overlays.length;
+        const layers = work.zones.length + work.overlays.length;
+        const parts = [layers && `${layers} unsaved ${layers === 1 ? 'layer' : 'layers'}`, work.briefing && 'an unsaved briefing'].filter(Boolean);
+        const them = layers + (work.briefing ? 1 : 0) === 1 ? 'it' : 'them';
         const origin = work.mapName ? ` from "${work.mapName}"` : '';
         const ok = await this.app.notificationService?.showConfirm(
-            `ARMOZE still has ${count} unsaved ${count === 1 ? 'layer' : 'layers'}${origin}. Add ${count === 1 ? 'it' : 'them'} to this map? If not, ARMOZE keeps the work until you close the app.`,
+            `ARMOZE still has ${parts.join(' and ')}${origin}. Add ${them} to this map? If not, ARMOZE keeps the work until you close the app.`,
             { title: 'Restore Unsaved Work?', confirmLabel: 'Add to This Map', cancelLabel: 'Not on This Map' }
         );
         if (ok && this.held === work) this.addToTab(tabId, work);
@@ -116,16 +129,33 @@ class SessionRecovery {
         tabManager.switchToTab(index);
 
         // Sanitizing the combined list gives clashing ids new values.
-        zoneManager.zones = ProjectSanitizer.zones([...zoneManager.getZones(), ...work.zones]);
-        imageOverlayManager.setOverlays(
-            ProjectSanitizer.overlays([...imageOverlayManager.serializeOverlays(), ...work.overlays]),
-            { persist: true, keepSelection: false }
-        );
+        const zones = ProjectSanitizer.zones([...zoneManager.getZones(), ...work.zones]);
+        const overlays = ProjectSanitizer.overlays([...imageOverlayManager.serializeOverlays(), ...work.overlays]);
+        zoneManager.zones = zones;
+        imageOverlayManager.setOverlays(overlays, { persist: true, keepSelection: false });
+        this.addBriefing(tabManager.getActiveTab(), work, zones, overlays);
         zoneManager.saveToStorage();
         this.held = null;
         this.app.commitEdit();
+        this.recordActiveMap();
         this.app.zoneListUI.updateZoneList();
         this.app.requestRender();
+    }
+
+    /** Add the slides after the ones on the map. They follow their layers to the new ids. */
+    addBriefing(tab, work, zones, overlays) {
+        if (!work.briefing) return;
+        const newIds = new Map();
+        for (const [added, all] of [[work.zones, zones], [work.overlays, overlays]]) {
+            const last = all.slice(all.length - added.length);
+            added.forEach(({ id }, index) => newIds.set(id, last[index]?.id ?? id));
+        }
+        const slides = work.briefing.slides.map(slide => ({ ...slide, layers: slide.layers.map(id => newIds.get(id) ?? id) }));
+        const all = [...(tab.briefing?.slides || []), ...slides];
+        tab.briefing = BriefingModel.clean({ title: tab.briefing?.title || work.briefing.title, slides: all });
+        if (all.length > BriefingModel.MAX_SLIDES) {
+            this.app.notificationService?.showToast(`A briefing has at most ${BriefingModel.MAX_SLIDES} slides. The last ${all.length - BriefingModel.MAX_SLIDES} were left out.`, 'error');
+        }
     }
 
     hasHeldWork() {

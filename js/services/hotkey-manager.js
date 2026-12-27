@@ -21,6 +21,12 @@ class HotkeyManager {
 
         if (isTyping) return;
 
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+            e.preventDefault();
+            this.app.layerActions.deleteSelected();
+            return;
+        }
+
         // Command/Ctrl Shortcuts
         if (e.ctrlKey || e.metaKey) {
             // Let context menu handle copy/paste/duplicate if applicable
@@ -66,6 +72,30 @@ class HotkeyManager {
                 case 'l': tool = 'line'; break;
                 case 'p': tool = 'pen'; break;
                 case 'd': tool = 'freehand'; break;
+                case 'm': tool = 'marker'; break;
+                case 't': tool = 'route'; break;
+                case 'k': tool = 'measure'; break;
+                case 'i': this.app.terrainUI.startSight(); e.preventDefault(); break;
+                case 'h':
+                    e.preventDefault();
+                    this.app.terrainUI.show();
+                    break;
+                case 'b':
+                    e.preventDefault();
+                    this.app.briefingUI.show();
+                    break;
+                case 'n':
+                    e.preventDefault();
+                    this.app.templatesUI.show();
+                    break;
+                case 'o':
+                    e.preventDefault();
+                    this.app.modOverlayUI.push();
+                    break;
+                case 'j':
+                    e.preventDefault();
+                    this.app.goToPlace.ask();
+                    break;
                 case '?':
                     e.preventDefault();
                     this.app.openDocumentation();

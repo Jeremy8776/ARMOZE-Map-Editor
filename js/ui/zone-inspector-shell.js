@@ -500,7 +500,13 @@ class ZoneInspectorShell {
         let maxX = -Infinity;
         let maxY = -Infinity;
 
-        if (zone.shape === 'circle') {
+        if (zone.shape === 'marker') {
+            const center = mapToViewport(zone.cx, zone.cy);
+            minX = center.x - MarkerSymbols.HALF_WIDTH;
+            maxX = center.x + MarkerSymbols.HALF_WIDTH;
+            minY = center.y - MarkerSymbols.HALF_HEIGHT;
+            maxY = center.y + MarkerSymbols.HALF_HEIGHT;
+        } else if (zone.shape === 'circle') {
             const center = mapToViewport(zone.cx ?? 0, zone.cy ?? 0);
             const radius = (zone.radius ?? 0) * this.ui.app.core.zoom;
             minX = center.x - radius;
@@ -554,7 +560,16 @@ class ZoneInspectorShell {
             const rotation = zone.rotation ?? 0;
             return `Position: (${x.toFixed(1)}, ${y.toFixed(1)})<br>Size: ${width.toFixed(1)} x ${height.toFixed(1)}<br>Rotation: ${rotation.toFixed(1)} deg`;
         }
-        zone = this.ui.app.coordinateSystem?.transformZone(zone) || zone;
+        const { coordinateSystem, tabManager } = this.ui.app;
+        const size = MapMeasure.describeZone(zone, coordinateSystem.getSettings(), MapMeasure.unit(tabManager.isCalibrated()));
+        return [size, this.formatZonePlace(coordinateSystem.transformZone(zone))].filter(Boolean).join('<br>');
+    }
+
+    /** @param {Object} zone already in world coordinates */
+    formatZonePlace(zone) {
+        if (zone.shape === 'marker') {
+            return `Position X/Z: (${zone.cx.toFixed(1)}, ${zone.cy.toFixed(1)}) m`;
+        }
         if (zone.shape === 'circle') {
             const cx = zone.cx ?? 0;
             const cz = zone.cy ?? 0;

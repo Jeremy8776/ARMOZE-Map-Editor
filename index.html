@@ -31,6 +31,8 @@
     <link rel="stylesheet" href="css/canvas.css">
     <link rel="stylesheet" href="css/modal.css">
     <link rel="stylesheet" href="css/mod-export.css">
+    <link rel="stylesheet" href="css/arrange.css">
+    <link rel="stylesheet" href="css/planning.css">
     <link rel="stylesheet" href="index.css">
     <link rel="stylesheet" href="css/controls.css">
 
@@ -66,10 +68,12 @@
                 <a href="#" class="version" id="appVersionLink" target="_blank">v1.6.35</a>
             </div>
             <div class="header-info">
-                <div class="coords-display" id="coordsDisplay">
+                <button type="button" class="coords-display" id="coordsDisplay" title="Go to a grid reference or coordinates (J)">
                     <span class="coord-label">X:</span><span id="coordX">0000</span>
                     <span class="coord-label">Z:</span><span id="coordY">0000</span>
-                </div>
+                    <span class="coord-label">Grid:</span><span id="coordGrid">000 000</span>
+                    <span id="heightReadout" hidden><span class="coord-label">Height: </span><span id="coordHeight">-</span></span>
+                </button>
                 <div class="map-info" id="mapInfo">No map loaded</div>
                 <div class="world-info" id="worldInfo" hidden></div>
             </div>
@@ -102,6 +106,13 @@
                 </div>
                 <div class="tool-divider"></div>
                 <div class="tool-group">
+                    <button class="tool-btn" data-tool="marker" title="Mission Marker (M)"><i data-lucide="flag"></i></button>
+                    <button class="tool-btn" data-tool="route" title="Route (T): click each point, then Enter or double-click"><i data-lucide="route"></i></button>
+                    <button class="tool-btn" data-tool="measure" title="Measure (K): click each point. Click the first point again for the area"><i data-lucide="ruler"></i></button>
+                    <button class="tool-btn" id="btnSight" title="Line of Sight (I): click the observer, then the target"><i data-lucide="eye"></i></button>
+                </div>
+                <div class="tool-divider"></div>
+                <div class="tool-group">
                     <button class="tool-btn" id="btnZoomIn" title="Zoom In"><i data-lucide="zoom-in"></i></button>
                     <button class="tool-btn" id="btnZoomOut" title="Zoom Out"><i data-lucide="zoom-out"></i></button>
                     <button class="tool-btn" id="btnFitView" title="Fit (F)"><i data-lucide="maximize"></i></button>
@@ -111,6 +122,11 @@
                 <div class="tool-group">
                     <button class="tool-btn" id="btnAddOverlayImage" title="Add Branding Image"><i data-lucide="image-plus"></i></button>
                     <button class="tool-btn" id="btnOpenCalibrationToolbar" title="Calibrate Map Coordinates"><i data-lucide="locate-fixed"></i></button>
+                    <button class="tool-btn" id="btnOpenTerrain" title="Terrain (H)"><i data-lucide="mountain"></i></button>
+                    <button class="tool-btn" id="btnOpenTemplates" title="Mission Templates (N)"><i data-lucide="layout-template"></i></button>
+                    <button class="tool-btn" id="btnOpenBriefing" title="Briefing Slides (B)"><i data-lucide="presentation"></i></button>
+                    <button class="tool-btn" id="btnPushOverlayToolbar" title="Put Overlay on In-Game Map (O)" hidden><i data-lucide="map-pinned"></i></button>
+                    <button class="tool-btn" id="btnReadWorkbench" title="Read Zones from Workbench" hidden><i data-lucide="file-down"></i></button>
                     <button class="tool-btn" id="btnOpenExtractor" title="Texture Extractor (Ctrl+Shift+T)"><i data-lucide="package-search"></i></button>
                     <button class="tool-btn" id="btnSendFeedback" title="Send Feedback"><i data-lucide="message-square-warning"></i></button>
                     <button class="tool-btn" id="btnShowHelp" title="Hotkeys & Help (?)"><i data-lucide="help-circle"></i></button>
@@ -163,13 +179,20 @@
     <script src="js/vendor/lucide.min.js"></script>
     <script src="js/vendor/UTIF.js"></script>
     <script src="js/ui/ui-templates.js"></script>
+    <script src="js/ui/planning-templates.js"></script>
     <script src="js/ui/mount-templates.js"></script>
 
     <script src="js/constants.js"></script>
     <script src="js/utils.js"></script>
+    <script src="js/zones/range-rings.js"></script>
+    <script src="js/zones/marker-catalog.js"></script>
+    <script src="js/zones/marker-symbols.js"></script>
     <script src="js/services/project-sanitizer.js"></script>
     <script src="js/core/canvas-core.js"></script>
     <script src="js/core/event-handler.js"></script>
+    <script src="js/zones/zone-geometry.js"></script>
+    <script src="js/zones/zone-arrange.js"></script>
+    <script src="js/zones/zone-style.js"></script>
     <script src="js/zones/zone-manager.js"></script>
     <script src="js/zones/zone-label-utils.js"></script>
     <script src="js/overlays/image-overlay-color-utils.js"></script>
@@ -177,21 +200,39 @@
     <script src="js/overlays/image-overlay-renderer.js"></script>
     <script src="js/zones/zone-label-renderer.js"></script>
     <script src="js/zones/zone-preview-renderer.js"></script>
+    <script src="js/services/export-image-options.js"></script>
+    <script src="js/zones/zone-shape-painter.js"></script>
     <script src="js/zones/zone-export-renderer.js"></script>
     <script src="js/zones/zone-renderer.js"></script>
     <script src="js/tools/overlay-transform-controller.js"></script>
     <script src="js/tools/zone-label-hit-tester.js"></script>
     <script src="js/tools/zone-snap-preview-builder.js"></script>
+    <script src="js/tools/selection-gestures.js"></script>
     <script src="js/tools/select-tool.js"></script>
     <script src="js/tools/shape-tools.js"></script>
     <script src="js/tools/path-tools.js"></script>
+    <script src="js/tools/marker-tools.js"></script>
+    <script src="js/tools/measure-tool.js"></script>
+    <script src="js/tools/measure-renderer.js"></script>
+    <script src="js/tools/sight-tool.js"></script>
+    <script src="js/tools/sight-renderer.js"></script>
     <script src="js/tools/tool-manager.js"></script>
 
     <!-- Services -->
     <script src="js/services/history-manager.js"></script>
     <script src="js/services/layer-order-service.js"></script>
+    <script src="js/services/layer-actions.js"></script>
     <script src="js/services/inspector-layout-service.js"></script>
     <script src="js/services/coordinate-system-service.js"></script>
+    <script src="js/services/map-measure.js"></script>
+    <script src="js/services/height-map.js"></script>
+    <script src="js/services/terrain-analysis.js"></script>
+    <script src="js/services/terrain-store.js"></script>
+    <script src="js/services/terrain-service.js"></script>
+    <script src="js/services/mission-templates.js"></script>
+    <script src="js/services/briefing-model.js"></script>
+    <script src="js/services/briefing-layout.js"></script>
+    <script src="js/services/pdf-writer.js"></script>
     <script src="js/services/project-manager.js"></script>
     <script src="js/services/calibration-service.js"></script>
     <script src="js/services/grid-settings-service.js"></script>
@@ -203,13 +244,18 @@
     <script src="js/services/notification-service.js"></script>
     <script src="js/services/workbench-plugin-template.js"></script>
     <script src="js/services/workbench-plugin-generator.js"></script>
+    <script src="js/services/workbench-reader-template.js"></script>
+    <script src="js/services/world-zone-reader.js"></script>
     <script src="js/services/zone-runtime-template.js"></script>
     <script src="js/services/script-generator.js"></script>
+    <script src="js/services/overlay-script-template.js"></script>
+    <script src="js/services/texture-encoder.js"></script>
     <script src="js/services/map-extractor-service.js"></script>
 
     <!-- UI -->
     <script src="js/ui/lucide-icon-utils.js"></script>
     <script src="js/ui/tab-manager.js"></script>
+    <script src="js/ui/layer-group-ui.js"></script>
     <script src="js/ui/zone-list-ui.js"></script>
     <script src="js/ui/themed-color-picker.js"></script>
     <script src="js/ui/themed-select.js"></script>
@@ -218,6 +264,14 @@
     <script src="js/ui/zone-profile-manager.js"></script>
     <script src="js/ui/zone-properties-bindings.js"></script>
     <script src="js/ui/zone-coordinate-editor.js"></script>
+    <script src="js/ui/marker-editor.js"></script>
+    <script src="js/ui/arrange-panel.js"></script>
+    <script src="js/ui/go-to-place.js"></script>
+    <script src="js/ui/terrain-renderer.js"></script>
+    <script src="js/ui/terrain-ui.js"></script>
+    <script src="js/ui/briefing-renderer.js"></script>
+    <script src="js/ui/briefing-ui.js"></script>
+    <script src="js/ui/templates-ui.js"></script>
     <script src="js/ui/zone-inspector-shell.js"></script>
     <script src="js/ui/zone-properties-ui.js"></script>
     <script src="js/ui/toolbar-ui.js"></script>
@@ -228,7 +282,10 @@
     <script src="js/ui/map-extractor-view.js"></script>
     <script src="js/ui/map-extractor-ui.js"></script>
 
+    <script src="js/ui/export-dialog-ui.js"></script>
     <script src="js/ui/mod-export-ui.js"></script>
+    <script src="js/ui/mod-overlay-ui.js"></script>
+    <script src="js/ui/world-zones-ui.js"></script>
     <script src="js/export-handler.js"></script>
     <script src="js/context-menu.js"></script>
     <script src="js/app.js"></script>

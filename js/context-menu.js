@@ -6,7 +6,6 @@ class ContextMenu {
     constructor(app) {
         this.app = app;
         this.menu = null;
-        this.clipboard = null; // For copy/paste
 
         this.init();
     }
@@ -37,115 +36,53 @@ class ContextMenu {
         const zone = this.app.zoneManager.getZone(zoneId);
         if (!zone) return;
 
-        // Select the zone if not already selected
-        if (this.app.zoneManager.selectedZoneId !== zoneId) {
+        if (!this.app.zoneManager.isSelected(zoneId)) {
             this.app.zoneManager.selectZone(zoneId);
         }
-
-        const items = [
-            {
-                icon: 'edit-3',
-                label: 'Rename',
-                action: () => this.renameZone(zoneId)
-            },
-            {
-                icon: 'copy',
-                label: 'Duplicate',
-                shortcut: 'Ctrl+D',
-                action: () => this.duplicateZone(zoneId)
-            },
-            { separator: true },
-            {
-                icon: 'clipboard-copy',
-                label: 'Copy',
-                shortcut: 'Ctrl+C',
-                action: () => this.copyZone(zoneId)
-            },
-            {
-                icon: 'clipboard-paste',
-                label: 'Paste',
-                shortcut: 'Ctrl+V',
-                disabled: !this.clipboard,
-                action: () => this.pasteZone()
-            },
-            { separator: true },
-            {
-                icon: zone.visible ? 'eye-off' : 'eye',
-                label: zone.visible ? 'Hide' : 'Show',
-                action: () => this.toggleVisibility(zoneId)
-            },
-            { separator: true },
-            {
-                icon: 'trash-2',
-                label: 'Delete',
-                shortcut: 'Del',
-                danger: true,
-                action: () => this.deleteZone(zoneId)
-            }
-        ];
-
-        this.show(e.clientX, e.clientY, items);
+        this.show(e.clientX, e.clientY, this.zoneItems(zone));
     }
 
     /**
-     * Show context menu for zones on canvas
+     * Show context menu on the canvas
+     * @param {Array} extra - items for the exact place that was clicked
      */
-    showForCanvas(e, zone = null) {
+    showForCanvas(e, zone = null, extra = []) {
         e.preventDefault();
+        e.stopPropagation(); // or the document listener closes the menu at once
+        this.show(e.clientX, e.clientY, zone ? this.zoneItems(zone, extra) : [this.pasteItem()]);
+    }
 
-        const items = [];
+    pasteItem() {
+        const { layerActions } = this.app;
+        return {
+            icon: 'clipboard-paste', label: 'Paste', shortcut: 'Ctrl+V',
+            disabled: !layerActions.clipboard.length, action: () => layerActions.paste()
+        };
+    }
 
-        if (zone) {
-            items.push(
-                {
-                    icon: 'edit-3',
-                    label: 'Rename',
-                    action: () => this.renameZone(zone.id)
-                },
-                {
-                    icon: 'copy',
-                    label: 'Duplicate',
-                    shortcut: 'Ctrl+D',
-                    action: () => this.duplicateZone(zone.id)
-                },
-                { separator: true },
-                {
-                    icon: 'clipboard-copy',
-                    label: 'Copy',
-                    shortcut: 'Ctrl+C',
-                    action: () => this.copyZone(zone.id)
-                }
-            );
-        }
-
-        items.push({
-            icon: 'clipboard-paste',
-            label: 'Paste',
-            shortcut: 'Ctrl+V',
-            disabled: !this.clipboard,
-            action: () => this.pasteZone()
-        });
-
-        if (zone) {
-            items.push(
-                { separator: true },
-                {
-                    icon: zone.visible ? 'eye-off' : 'eye',
-                    label: zone.visible ? 'Hide' : 'Show',
-                    action: () => this.toggleVisibility(zone.id)
-                },
-                { separator: true },
-                {
-                    icon: 'trash-2',
-                    label: 'Delete',
-                    shortcut: 'Del',
-                    danger: true,
-                    action: () => this.deleteZone(zone.id)
-                }
-            );
-        }
-
-        this.show(e.clientX, e.clientY, items);
+    /** Actions for this zone, or for the whole selection when it is part of one. */
+    zoneItems(zone, extra = []) {
+        const { layerActions } = this.app;
+        const ids = layerActions.targets(zone.id);
+        const layers = layerActions.zoneLayers(ids);
+        const allLocked = layers.every(({ item }) => item.locked);
+        const anyVisible = layers.some(({ item }) => item.visible);
+        const isGrouped = layers.some(({ item }) => item.group);
+        return [
+            ...(ids.length === 1 ? [{ icon: 'edit-3', label: 'Rename', disabled: zone.locked, action: () => this.renameZone(zone.id) }] : []),
+            { icon: 'copy', label: 'Duplicate', shortcut: 'Ctrl+D', action: () => layerActions.duplicate(ids) },
+            { separator: true },
+            { icon: 'clipboard-copy', label: 'Copy', shortcut: 'Ctrl+C', action: () => layerActions.copy(ids) },
+            this.pasteItem(),
+            { separator: true },
+            ...(ids.length > 1 ? [{ icon: 'group', label: 'Group', shortcut: 'Ctrl+G', action: () => layerActions.groupSelected() }] : []),
+            ...(isGrouped ? [{ icon: 'ungroup', label: 'Ungroup', shortcut: 'Ctrl+Shift+G', action: () => layerActions.ungroupSelected() }] : []),
+            { icon: allLocked ? 'lock-open' : 'lock', label: allLocked ? 'Unlock' : 'Lock', shortcut: 'Ctrl+L', action: () => layerActions.toggleLocked(layers) },
+            { icon: anyVisible ? 'eye-off' : 'eye', label: anyVisible ? 'Hide' : 'Show', action: () => layerActions.toggleVisible(layers) },
+            { separator: true },
+            ...extra,
+            { icon: 'trash-2', label: 'Delete', shortcut: 'Del', danger: true, disabled: allLocked, action: () => layerActions.deleteZones(ids) }
+        ];
     }
 
     /**
@@ -213,111 +150,39 @@ class ContextMenu {
 
     // ==================== ACTIONS ====================
 
-    renameZone(zoneId) {
+    async renameZone(zoneId) {
         const zone = this.app.zoneManager.getZone(zoneId);
         if (!zone) return;
-
-        const propertiesUI = this.app.zonePropertiesUI;
-        if (!propertiesUI?.showNamePrompt) return;
-
-        this.app.zoneManager.selectZone(zoneId);
-        propertiesUI.showZoneProperties(zone);
-        propertiesUI.showNamePrompt('Rename Zone', zone.name, (newName) => {
-            this.app.zoneManager.updateZone(zoneId, { name: newName.trim() });
-            this.app.zoneListUI.updateZoneList();
-        });
-    }
-
-    duplicateZone(zoneId) {
-        const zone = this.app.zoneManager.getZone(zoneId);
-        if (!zone) return;
-
-        // Deep clone and offset the zone
-        const clone = Utils.deepClone(zone);
-        clone.id = Utils.generateId();
-        clone.name = zone.name + ' (Copy)';
-        Utils.offsetZone(clone, 20);
-        this.addZoneCopy(clone);
-    }
-
-    addZoneCopy(clone) {
-        delete clone.layerOrder; // a shared order would reshuffle the stack
-        this.app.zoneManager.zones.push(clone);
-        this.app.layerOrderService.placeLayerOnTop('zone', clone.id, { render: false });
-        this.app.zoneManager.selectZone(clone.id);
-        this.app.zoneManager.saveToStorage();
-        this.app.commitEdit();
-        this.app.zoneListUI.updateZoneList();
-        this.app.core.requestRender();
-    }
-
-    copyZone(zoneId) {
-        const zone = this.app.zoneManager.getZone(zoneId);
-        if (!zone) return;
-
-        this.clipboard = Utils.deepClone(zone);
-    }
-
-    pasteZone() {
-        if (!this.clipboard) return;
-
-        // Deep clone and offset the zone
-        const clone = Utils.deepClone(this.clipboard);
-        clone.id = Utils.generateId();
-        clone.name = this.clipboard.name + ' (Pasted)';
-        Utils.offsetZone(clone, 30);
-        this.addZoneCopy(clone);
-    }
-
-    toggleVisibility(zoneId) {
-        const zone = this.app.zoneManager.getZone(zoneId);
-        if (zone) {
-            this.app.zoneManager.updateZone(zoneId, { visible: !zone.visible });
-            this.app.zoneListUI.updateZoneList();
-        }
-    }
-
-    deleteZone(zoneId) {
-        this.app.zoneManager.deleteZone(zoneId);
-        this.app.zonePropertiesUI?.hideFloatingControls();
-        this.app.zoneListUI.updateZoneList();
-        this.app.updateUI();
+        const name = (await this.app.notificationService.showPrompt('', {
+            title: 'Rename Zone', defaultValue: zone.name, confirmLabel: 'Save'
+        }))?.trim();
+        if (!name) return;
+        // A label the user did not change follows the name.
+        const updates = zone.labelText === zone.name ? { name, labelText: name } : { name };
+        this.app.zoneManager.updateZone(zoneId, updates);
+        this.app.layerActions.refreshInspector();
     }
 
     /**
-     * Handle keyboard shortcuts for copy/paste/duplicate
+     * Handle keyboard shortcuts for the selected zones
      */
     handleKeyboard(e) {
-        const activeElement = document.activeElement;
-        const isTyping = activeElement && (
-            activeElement.tagName === 'INPUT' ||
-            activeElement.tagName === 'TEXTAREA' ||
-            activeElement.isContentEditable
-        );
-
-        if (isTyping) return false;
-
-        if (e.ctrlKey || e.metaKey) {
-            const selectedId = this.app.zoneManager.selectedZoneId;
-
-            if (e.key === 'd' && selectedId) {
-                e.preventDefault();
-                this.duplicateZone(selectedId);
-                return true;
-            }
-            if (e.key === 'c' && selectedId) {
-                e.preventDefault();
-                this.copyZone(selectedId);
-                return true;
-            }
-            if (e.key === 'v' && this.clipboard) {
-                e.preventDefault();
-                this.pasteZone();
-                return true;
-            }
-        }
-
-        return false;
+        const { layerActions, zoneManager } = this.app;
+        const ids = [...zoneManager.selectedZoneIds];
+        const hasLayer = ids.length > 0 || !!this.app.imageOverlayManager.getSelectedOverlay();
+        const key = e.key.toLowerCase();
+        const run = {
+            a: !e.shiftKey && (() => layerActions.selectAll()),
+            d: ids.length && (() => layerActions.duplicate(ids)),
+            c: ids.length && (() => layerActions.copy(ids)),
+            v: layerActions.clipboard.length && (() => layerActions.paste()),
+            g: ids.length && (() => (e.shiftKey ? layerActions.ungroupSelected() : layerActions.groupSelected())),
+            l: hasLayer && (() => layerActions.toggleLockSelected())
+        }[key];
+        if (!run) return false;
+        e.preventDefault();
+        run();
+        return true;
     }
 }
 

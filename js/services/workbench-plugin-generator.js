@@ -19,6 +19,9 @@
  *   only circles map exactly. Every other shape gets an enclosing-sphere
  *   trigger PLUS a PolylineShapeEntity tracing the true outline, and the
  *   approximation is stated in the generated file rather than hidden.
+ * - A marker becomes the prefab the user chose. Without one it is planning only
+ *   and is left out. A route becomes its line, without a trigger, plus one
+ *   waypoint per point when it has a waypoint prefab.
  */
 class WorkbenchPluginGenerator {
     static get TRIGGER_CLASS() { return 'SCR_BaseTriggerEntity'; }
@@ -32,17 +35,20 @@ class WorkbenchPluginGenerator {
      * @returns {string} Enforce source for an ARMOZE import plugin.
      */
     static generate(zones = [], options = {}) {
-        const shapes = zones.map(zone => this.describeZone(zone)).filter(Boolean);
+        // Reference copies already exist in the world and cannot be found again.
+        const shapes = zones.filter(zone => zone?.workbenchLink?.kind !== 'reference')
+            .map(zone => this.describeZone(zone)).filter(Boolean);
         const approximated = shapes.filter(shape => shape.approximate).length;
 
         return `// =============================================================
 // ARMOZE zone import plugin
 // Generated ${new Date().toISOString()}
-// Zones: ${shapes.length}${approximated ? ` (${approximated} approximated as spheres, outlines included)` : ''}
+// Zones, markers and routes: ${shapes.length}${approximated ? ` (${approximated} approximated as spheres, outlines included)` : ''}
 //
 // Place this file in your mod under Scripts/WorkbenchGame/ and
 // run it from the World Editor: Plugins > ARMOZE: Import Zones.
-// Each zone becomes a trigger entity on the current entity layer.
+// Each zone becomes a trigger entity on the current entity layer, and
+// each marker the prefab you chose for it.
 // Run it again after a new export: its own entities are updated, zones
 // you deleted are removed, and everything else is left alone. Keep the
 // _ARMOZE_ part of the entity names, because that is how it finds them.
@@ -60,6 +66,8 @@ class ARMOZE_ImportZonesPlugin : WorkbenchPlugin
 	protected static const string TRIGGER_CLASS = "${this.escape(options.triggerClass || this.TRIGGER_CLASS)}";
 	protected static const string OUTLINE_CLASS = "${this.OUTLINE_CLASS}";
 	protected static const string OUTLINE_SUFFIX = "_outline";
+	protected static const string POINT_SUFFIX = "_point";
+	protected static const string WAYPOINT_SUFFIX = "_wp";
 	protected static const string NAME_MARK = "_ARMOZE_";
 	protected static const string MAP_KEY = "${this.hashKey(options.mapName || '')}";
 
@@ -126,15 +134,26 @@ ${WorkbenchPluginTemplate.methods}
     static describeZone(zone) {
         if (!zone) return null;
         const name = this.entityName(zone);
-        const key = this.hashKey(zone.id || `name:${zone.name}`);
+        const key = this.zoneKey(zone);
+        const link = zone.workbenchLink;
         const comment = typeof zone.name === 'string' && zone.name.trim() ? zone.name.trim() : name;
 
+        if (zone.shape === 'marker') {
+            if (!zone.prefab || !this.isFinitePair(zone.cx, zone.cy)) return null;
+            return { name, key, comment, marker: true, x: zone.cx, z: zone.cy, prefab: zone.prefab, approximate: false };
+        }
+
         if (this.isFinitePair(zone.cx, zone.cy) && Number.isFinite(zone.radius)) {
-            return { name, key, comment, x: zone.cx, z: zone.cy, radius: Math.abs(zone.radius), points: null, approximate: false };
+            return { name, key, comment, x: zone.cx, z: zone.cy, radius: Math.abs(zone.radius), points: null, approximate: false, link };
         }
 
         const points = this.outlinePoints(zone);
         if (!points || points.length < 2) return null;
+
+        if (zone.routeType && !link) {
+            const waypoint = zone.routeType === 'patrol' ? zone.prefab || '' : '';
+            return { name, key, comment, route: true, points, closed: false, prefab: waypoint, approximate: false };
+        }
 
         const xs = points.map(p => p.x);
         const zs = points.map(p => p.z);
@@ -147,8 +166,8 @@ ${WorkbenchPluginTemplate.methods}
             0.5
         );
 
-        const closed = zone.shape !== 'line' && points.length > 2;
-        return { name, key, comment, x, z, radius, points, closed, approximate: true };
+        const closed = !['line', 'polyline'].includes(zone.shape) && points.length > 2;
+        return { name, key, comment, x, z, radius, points, closed, approximate: true, link };
     }
 
     /** World-space outline for any non-circular shape, or null. */
@@ -181,14 +200,48 @@ ${WorkbenchPluginTemplate.methods}
     /** One method per zone: Enforce limits the number of instructions in a function. */
     static emitZone(shape, index) {
         const method = `ImportZone${index}`;
+        if (shape.marker || shape.route) return this.emitPlaced(shape, method);
         const args = `"${this.escape(shape.name)}", "${shape.key}", ${this.num(shape.x)}, ${this.num(shape.z)}, ${this.num(shape.radius)}`;
         const points = shape.points ? this.emitPoints(method, 'points', shape.points, '\t') : { body: '', methods: '' };
+        if (shape.link) return this.emitLinkedZone(shape, method, points);
         const outline = shape.points ? `, points, ${shape.closed}` : '';
         return `
 	//! ${this.commentSafe(shape.comment)}${shape.approximate ? ' (sphere around the drawn outline)' : ''}
 	protected void ${method}()
 	{
 ${shape.points ? '\t\tarray<vector> points = {};\n' : ''}${points.body}		ImportZone(${args}${outline});
+	}
+${points.methods}`;
+    }
+
+    /** Markers and routes: a prefab at a point, or a line with optional waypoints. */
+    static emitPlaced(shape, method) {
+        const id = `"${this.escape(shape.name)}", "${shape.key}"`;
+        const prefab = `"${this.escape(shape.prefab)}"`;
+        const points = shape.route ? this.emitPoints(method, 'points', shape.points, '\t') : { body: '', methods: '' };
+        const call = shape.route
+            ? `ImportRoute(${id}, points, ${prefab});`
+            : `ImportMarker(${id}, ${this.num(shape.x)}, ${this.num(shape.z)}, ${prefab});`;
+        return `
+	//! ${this.commentSafe(shape.comment)}
+	protected void ${method}()
+	{
+${shape.route ? '\t\tarray<vector> points = {};\n' : ''}${points.body}		${call}
+	}
+${points.methods}`;
+    }
+
+    /** A zone read from an entity ARMOZE did not make: change that entity, never add one. */
+    static emitLinkedZone(shape, method, points) {
+        const name = `"${this.escape(shape.link.name)}"`;
+        const call = shape.points
+            ? `UpdateLinkedShape(${name}, points);`
+            : `UpdateLinkedTrigger(${name}, ${this.num(shape.x)}, ${this.num(shape.z)}, ${this.num(shape.radius)});`;
+        return `
+	//! ${this.commentSafe(shape.comment)} (from your own entity)
+	protected void ${method}()
+	{
+${shape.points ? '\t\tarray<vector> points = {};\n' : ''}${points.body}		${call}
 	}
 ${points.methods}`;
     }
@@ -210,6 +263,11 @@ ${points.methods}`;
                 `${insert('points', points.slice(start, start + this.POINTS_PER_METHOD))}${indent}}\n`;
         }
         return { body, methods };
+    }
+
+    /** The key in the entity name. A zone read back from a world keeps the key it had there. */
+    static zoneKey(zone) {
+        return zone.workbenchKey || this.hashKey(zone.id || `name:${zone.name}`);
     }
 
     /** Stable 8 character key (FNV-1a) that is safe inside an entity name. */
