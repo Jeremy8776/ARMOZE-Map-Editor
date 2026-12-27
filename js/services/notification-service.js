@@ -154,6 +154,9 @@ class NotificationService {
     }
 
     setUpdateError(message) {
+        // A failed installer start arrives here, not as a rejected call, and
+        // the app stays open: unsaved work needs its close prompt back.
+        this.app.unsavedWorkGuard?.reset();
         const banner = this.updateBanner;
         if (!banner?._refs) return;
         const { copy, action } = banner._refs;

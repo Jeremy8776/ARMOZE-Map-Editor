@@ -13,18 +13,21 @@ class ScriptGenerator {
 // ============================================\n\n`;
 
         script += this.getEnfusionHeader();
+        // Enforce does not scope locals to a { } block, so one variable is
+        // declared here and reassigned per zone.
+        if (zones.length > 0) script += `        ZoneDefinition zone;\n\n`;
 
         for (const zone of zones) {
             const typeName = getEnfusionType(zone.profileId);
             const colorInt = hexToInt(zone.color);
             const opacity = Number.isFinite(zone.opacity) ? zone.opacity : 1;
 
-            script += `        // ${zone.name}\n        {\n`;
-            script += `            ZoneDefinition zone = new ZoneDefinition("${escapeString(zone.name)}", ${typeName}, "${zone.shape}");\n`;
+            script += `        // ${WorkbenchPluginGenerator.commentSafe(zone.name)}\n`;
+            script += `        zone = new ZoneDefinition("${escapeString(zone.name)}", ${typeName}, "${zone.shape}");\n`;
 
             if (zone.shape === 'circle') {
-                script += `            zone.Center = Vector(${zone.cx.toFixed(2)}, 0, ${zone.cy.toFixed(2)});\n`;
-                script += `            zone.Radius = ${zone.radius.toFixed(2)};\n`;
+                script += `        zone.m_vCenter = Vector(${zone.cx.toFixed(2)}, 0, ${zone.cy.toFixed(2)});\n`;
+                script += `        zone.m_fRadius = ${zone.radius.toFixed(2)};\n`;
             } else if (zone.shape === 'rectangle') {
                 const corners = [
                     { x: zone.x, y: zone.y },
@@ -33,29 +36,34 @@ class ScriptGenerator {
                     { x: zone.x, y: zone.y + zone.height }
                 ];
                 corners.forEach(point => {
-                    script += `            zone.Points.Insert(Vector(${point.x.toFixed(2)}, 0, ${point.y.toFixed(2)}));\n`;
+                    script += `        zone.m_aPoints.Insert(Vector(${point.x.toFixed(2)}, 0, ${point.y.toFixed(2)}));\n`;
                 });
             } else if (zone.shape === 'line') {
-                script += `            zone.Points.Insert(Vector(${zone.x1.toFixed(2)}, 0, ${zone.y1.toFixed(2)}));\n`;
-                script += `            zone.Points.Insert(Vector(${zone.x2.toFixed(2)}, 0, ${zone.y2.toFixed(2)}));\n`;
+                script += `        zone.m_aPoints.Insert(Vector(${zone.x1.toFixed(2)}, 0, ${zone.y1.toFixed(2)}));\n`;
+                script += `        zone.m_aPoints.Insert(Vector(${zone.x2.toFixed(2)}, 0, ${zone.y2.toFixed(2)}));\n`;
             } else if (zone.points) {
                 zone.points.forEach(p => {
-                    script += `            zone.Points.Insert(Vector(${p.x.toFixed(2)}, 0, ${p.y.toFixed(2)}));\n`;
+                    script += `        zone.m_aPoints.Insert(Vector(${p.x.toFixed(2)}, 0, ${p.y.toFixed(2)}));\n`;
                 });
             }
 
-            script += `            zone.Color = ${colorInt};\n            zone.Opacity = ${opacity.toFixed(2)};\n`;
-            script += `            m_Zones.Insert(zone);\n        }\n\n`;
+            script += `        zone.m_iColor = ${colorInt};\n        zone.m_fOpacity = ${opacity.toFixed(2)};\n`;
+            script += `        m_Zones.Insert(zone);\n\n`;
         }
 
         script += this.getEnfusionFooter();
         return script;
     }
 
+    /**
+     * Members carry the m_ prefix because Enforce rejects a variable named
+     * after an engine type: plain `Shape` and `Color` stop the whole Game
+     * script module from compiling.
+     */
     static getEnfusionHeader() {
         return `class ZoneDefinition {
-    string Name; string Type; string Shape; ref array<vector> Points; vector Center; float Radius; int Color; float Opacity;
-    void ZoneDefinition(string name, string type, string shape) { Name = name; Type = type; Shape = shape; Points = new array<vector>(); }
+    string m_sName; string m_sType; string m_sShape; ref array<vector> m_aPoints; vector m_vCenter; float m_fRadius; int m_iColor; float m_fOpacity;
+    void ZoneDefinition(string name, string type, string shape) { m_sName = name; m_sType = type; m_sShape = shape; m_aPoints = new array<vector>(); }
 }\n
 [ComponentEditorProps(category: "Game Mode", description: "Manages map zones")]
 class SCR_ZoneManagerComponentClass: SCR_BaseGameModeComponentClass {

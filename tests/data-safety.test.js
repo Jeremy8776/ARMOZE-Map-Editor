@@ -1,5 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const { createEditor } = require('./helpers/editor-harness');
 
 const circle = (name, extra = {}) => ({ id: name, name, shape: 'circle', cx: 1, cy: 1, radius: 1, ...extra });
@@ -208,4 +211,27 @@ test('a corrected official calibration replaces the stored official one', async 
     editor.app.officialCalibrationService.setCatalog({ maps: [{ file: 'a.png', calibration: { status: 'verified', scale: 2 } }] });
     await editor.openMap('a.png');
     assert.equal(editor.app.coordinateSystem.getSettings().scale, 2);
+});
+
+test('Restart & Install asks before it calls the installer, and guards again if that fails', async () => {
+    const order = [];
+    const editor = createEditor({ electronAPI: { quitAndInstall: async () => { order.push('install'); } } });
+    const source = fs.readFileSync(path.join(__dirname, '..', 'js/services/notification-service.js'), 'utf8');
+    const NotificationService = vm.runInContext(`${source}\nNotificationService;`, editor.context);
+    const service = Object.create(NotificationService.prototype);
+    service.app = editor.app;
+    const answers = [false, true];
+    editor.app.notificationService.showConfirm = async () => { order.push('ask'); return answers.shift(); };
+
+    await editor.openMap('a.png');
+    editor.addZone();
+    await service.restartToUpdate();
+    assert.deepEqual(order, ['ask'], 'Keep Editing must not reach the installer');
+    await service.restartToUpdate();
+    assert.deepEqual(order, ['ask', 'ask', 'install']);
+
+    // electron-updater reports a failed start as an error event.
+    assert.equal(editor.app.unsavedWorkGuard.approved, true);
+    service.setUpdateError('No update filepath provided');
+    assert.equal(editor.app.unsavedWorkGuard.approved, false);
 });

@@ -105,7 +105,7 @@ class ExportHandler {
 
     getEnfusionType(id) { return `"${(id || 'custom').replace(/[^A-Za-z0-9_]/g, '_').toLowerCase()}"`; }
     hexToInt(hex) { return parseInt(hex.replace('#', ''), 16); }
-    escapeString(str) { return str.replace(/"/g, '\\"').replace(/\n/g, '\\n'); }
+    escapeString(str) { return String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' '); }
 }
 
 window.ExportHandler = ExportHandler;

@@ -10,12 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Tabs**: clicking the open tab no longer reloads an old copy over your work, and closing a tab no longer writes its zones into another tab.
 - **Undo**: one step per edit. The first zone, deletes, style, label, visibility, rename, paste and layer order can all be undone and redone.
-- **Unsaved work**: closing a tab or the window, or restarting to update, asks first. Documentation opens in its own window. The unsaved marker clears only after the project file is written.
+- **Unsaved work**: closing a tab or the window, or restarting to update, asks first, and still asks if the update installer fails to start. Documentation opens in its own window. The unsaved marker clears only after the project file is written.
 - **Recovery**: a project loaded before its map is kept when the map opens. Work from the last session returns to its own map, and ARMOZE asks before adding it to a different one.
 - **Extractor**: the three bulk modes no longer wait for keyboard input. Search finds long paths, with either slash direction. Each texture converts to its own image.
 - **Calibration**: saved per map (file name and image size). Older size-only values are suggested, not applied.
 - **Image export**: follows the layer order shown in the editor.
-- **EnfusionScript export**: declares the matching component class and adds `GetZones()`.
+- **EnfusionScript export**: declares the matching component class and adds `GetZones()`. The file now compiles in Workbench: `ZoneDefinition` members use `m_` names (`m_sName`, `m_vCenter`, `m_aPoints`), several zones no longer redeclare one variable, and backslashes or line breaks in zone names are handled.
 
 ### Security
 - Project files and autosaved data are checked before use: ids, colours, geometry and embedded images.

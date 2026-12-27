@@ -29,7 +29,8 @@ const ExportHandler = loadScriptExport('js/export-handler.js', 'ExportHandler', 
     UTIF: {},
     Utils
 });
-const ScriptGenerator = loadScriptExport('js/services/script-generator.js', 'ScriptGenerator');
+const WorkbenchPluginGenerator = loadScriptExport('js/services/workbench-plugin-generator.js', 'WorkbenchPluginGenerator');
+const ScriptGenerator = loadScriptExport('js/services/script-generator.js', 'ScriptGenerator', { WorkbenchPluginGenerator });
 const CalibrationService = loadScriptExport('js/services/calibration-service.js', 'CalibrationService', {
     document: { getElementById: () => null }
 });
