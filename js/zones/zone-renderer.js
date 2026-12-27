@@ -164,7 +164,7 @@ class ZoneRenderer {
         ctx.translate(this.core.panX, this.core.panY);
         ctx.scale(this.core.zoom, this.core.zoom);
 
-        const isSelected = zone.id === this.manager.selectedZoneId;
+        const isSelected = this.manager.isSelected(zone.id);
         const isHovered = zone.id === this.manager.hoveredZoneId;
         ZoneShapePainter.draw(ctx, zone, {
             unit: 1 / this.core.zoom,
@@ -248,11 +248,12 @@ class ZoneRenderer {
             return;
         }
 
-        const selectedZoneId = this.manager.selectedZoneId;
-        if (!selectedZoneId) return;
-
-        const zone = this.manager.getZone(selectedZoneId);
+        const zone = this.manager.getSelectedZone();
         if (!zone) return;
+        if (zone.locked || this.manager.selectedZoneIds.length > 1) {
+            this.drawSelectionBounds(this.manager.getSelectedZones());
+            return;
+        }
 
         const ctx = this.core.ctx;
         ctx.save();
@@ -270,6 +271,17 @@ class ZoneRenderer {
         for (const handle of ZoneGeometry.handles(zone)) {
             ctx.beginPath();
             ctx.rect(handle.x - handleSize / 2, handle.y - handleSize / 2, handleSize, handleSize);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // A hollow dot in the middle of a side adds a point when dragged.
+        ctx.strokeStyle = '#ffffff';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.lineWidth = 1.5 / this.core.zoom;
+        for (const point of ZoneGeometry.midpoints(zone, ZoneGeometry.MIDPOINT_SPACE / this.core.zoom)) {
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, 3.5 / this.core.zoom, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
         }
@@ -309,6 +321,49 @@ class ZoneRenderer {
         }
 
         ctx.restore();
+    }
+
+    /** Dashed boxes: several zones, or a locked one, which has no handles. */
+    drawSelectionBounds(zones) {
+        const pad = zone => (zone.shape === 'marker'
+            ? { x: MarkerSymbols.HALF_WIDTH + 4, y: MarkerSymbols.HALF_HEIGHT + 4 } : { x: 5, y: 5 });
+        zones.forEach(zone => {
+            const bounds = ZoneGeometry.bounds(zone);
+            const { x, y } = this.core.mapToScreen(bounds.x, bounds.y);
+            const gap = pad(zone);
+            this.drawDashedBox({
+                x: x - gap.x, y: y - gap.y,
+                width: bounds.width * this.core.zoom + gap.x * 2, height: bounds.height * this.core.zoom + gap.y * 2
+            }, zone.locked ? 'rgba(255, 255, 255, 0.45)' : '#ffffff');
+        });
+    }
+
+    /** `box` in screen pixels. The dark line keeps it visible on a light map. */
+    drawDashedBox(box, color, fill = null) {
+        const { ctx } = this.core;
+        ctx.save();
+        if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fillRect(box.x, box.y, box.width, box.height);
+        }
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(box.x, box.y, box.width, box.height);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(box.x, box.y, box.width, box.height);
+        ctx.restore();
+    }
+
+    /** The box being dragged to select zones, in map pixels. */
+    drawSelectionBox(rect) {
+        if (!rect) return;
+        const { x, y } = this.core.mapToScreen(rect.x, rect.y);
+        this.drawDashedBox(
+            { x, y, width: rect.width * this.core.zoom, height: rect.height * this.core.zoom },
+            '#ffffff', 'rgba(255, 255, 255, 0.08)'
+        );
     }
 
     drawSnapPreview(preview) {

@@ -6,6 +6,7 @@ class ZoneListUI {
     constructor(app) {
         this.app = app;
         this.elements = null;
+        this.groups = new LayerGroupUI(app);
     }
 
     /**
@@ -72,16 +73,18 @@ class ZoneListUI {
             return;
         }
 
-        this.elements.zoneList.innerHTML = layers.map((layer, index) => this.renderLayerItem(layer, index)).join('');
+        this.elements.zoneList.innerHTML = LayerGroupUI.rows(layers, this.groups.folded)
+            .map(row => (row.group ? this.groups.renderHeader(row) : this.renderLayerItem(row.layer, row.index))).join('');
 
         this.attachEventListeners();
+        this.groups.attach(this.elements.zoneList);
+        this.updateZoneListSelection();
 
         window.LucideIconUtils?.hydrate(this.elements.zoneList);
     }
 
     renderLayerItem(layer, index = 0) {
         const { kind, id, item } = layer;
-        const isSelected = this.isLayerSelected(kind, id);
         const iconMarkup = this.getLayerTypeIconMarkup(layer);
         const safeId = this.escapeHtml(id);
         const accentColor = kind === 'zone' ? this.escapeHtml(item.color) : '#7ad7ff';
@@ -92,7 +95,7 @@ class ZoneListUI {
             : (this.app.imageOverlayManager?.getOverlayDisplayName(item) || 'overlay');
 
         return `
-            <div class="zone-item ${isSelected ? 'selected' : ''}" data-layer-id="${safeId}" data-layer-kind="${kind}" data-layer-index="${index}" draggable="true">
+            <div class="zone-item ${item.group ? 'in-group' : ''} ${item.locked ? 'is-locked' : ''}" data-layer-id="${safeId}" data-layer-kind="${kind}" data-layer-index="${index}" draggable="true">
                 <div class="zone-shape-icon" style="color: ${accentColor}">
                     ${iconMarkup}
                 </div>
@@ -106,9 +109,10 @@ class ZoneListUI {
                     <button class="zone-action-btn zone-action-expand" data-layer-id="${safeId}" data-layer-kind="${kind}" title="${expandTitle}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
-                    <button class="zone-action-btn zone-action-delete" data-layer-id="${safeId}" data-layer-kind="${kind}" title="Delete">
+                    <button class="zone-action-btn zone-action-delete" data-layer-id="${safeId}" data-layer-kind="${kind}" title="${item.locked ? 'Unlock to Delete' : 'Delete'}" ${item.locked ? 'disabled' : ''}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                     </button>
+                    <button class="zone-action-btn zone-lock ${item.locked ? 'is-on' : ''}" data-layer-id="${safeId}" data-layer-kind="${kind}" title="${item.locked ? 'Unlock' : 'Lock'}"><i data-lucide="${item.locked ? 'lock' : 'lock-open'}"></i></button>
                     <button class="zone-visibility" data-layer-id="${safeId}" data-layer-kind="${kind}" title="${item.visible ? 'Hide' : 'Show'}">
                         ${item.visible ? this.getEyeIcon() : this.getEyeOffIcon()}
                     </button>
@@ -132,18 +136,15 @@ class ZoneListUI {
                     return;
                 }
 
+                if (layerKind === 'zone' && (e.ctrlKey || e.metaKey)) {
+                    this.app.zoneManager.toggleSelected(layerId);
+                    return;
+                }
                 if (layerKind === 'zone' && e.shiftKey && this.app.zoneManager.selectedZoneId) {
-                    const index = this.app.selectedZoneIds.indexOf(layerId);
-                    if (index === -1) {
-                        this.app.selectedZoneIds.push(layerId);
-                    } else {
-                        this.app.selectedZoneIds.splice(index, 1);
-                    }
-                    this.updateZoneListSelection();
+                    this.selectRange(layerId);
                     return;
                 }
 
-                this.app.selectedZoneIds = [];
                 if (layerKind === 'zone') {
                     this.app.zoneManager.selectZone(layerId);
                     const zone = this.app.zoneManager.getZone(layerId);
@@ -186,19 +187,15 @@ class ZoneListUI {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const layerId = btn.dataset.layerId;
-                const layerKind = btn.dataset.layerKind;
+                this.app.layerActions.deleteLayer(btn.dataset.layerKind, layerId);
+            });
+        });
 
-                if (layerKind === 'zone') {
-                    this.app.zoneManager.deleteZone(layerId);
-                    if (this.app.zonePropertiesUI) {
-                        this.app.zonePropertiesUI.hideFloatingControls();
-                    }
-                } else {
-                    this.app.imageOverlayManager?.deleteOverlay(layerId);
-                }
-
-                this.updateZoneList();
-                if (this.app.updateUI) this.app.updateUI();
+        this.elements.zoneList.querySelectorAll('.zone-lock').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const layer = this.app.layerOrderService.getLayer(btn.dataset.layerKind, btn.dataset.layerId);
+                if (layer) this.app.layerActions.toggleLocked([layer]);
             });
         });
 
@@ -225,8 +222,18 @@ class ZoneListUI {
         });
     }
 
+    /** Select every zone from the active one to this one, in list order. */
+    selectRange(id) {
+        const { zoneManager } = this.app;
+        const zones = this.getLayers().filter(({ kind }) => kind === 'zone').map(layer => layer.id);
+        const from = zones.indexOf(zoneManager.selectedZoneId);
+        const to = zones.indexOf(id);
+        const range = zones.slice(Math.min(from, to), Math.max(from, to) + 1);
+        zoneManager.selectZones(from > to ? range.reverse() : range);
+    }
+
     setupLayerDragAndDrop() {
-        const items = Array.from(this.elements.zoneList.querySelectorAll('.zone-item[draggable]'));
+        const items = Array.from(this.elements.zoneList.querySelectorAll('.zone-item[draggable], .layer-group'));
         let draggedLayer = null;
 
         const clearDragClasses = () => {
@@ -244,10 +251,11 @@ class ZoneListUI {
 
                 draggedLayer = {
                     id: item.dataset.layerId,
-                    kind: item.dataset.layerKind
+                    kind: item.dataset.layerKind,
+                    group: item.dataset.group
                 };
                 e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', `${draggedLayer.kind}:${draggedLayer.id}`);
+                e.dataTransfer.setData('text/plain', draggedLayer.group || `${draggedLayer.kind}:${draggedLayer.id}`);
                 item.classList.add('is-dragging');
             });
 
@@ -271,18 +279,10 @@ class ZoneListUI {
                 const targetIndex = parseInt(item.dataset.layerIndex, 10);
                 if (!Number.isFinite(targetIndex)) return;
 
-                const moved = this.app.layerOrderService?.moveLayerToTopIndex(
-                    draggedLayer.kind,
-                    draggedLayer.id,
-                    targetIndex
-                );
+                const dragged = draggedLayer;
                 draggedLayer = null;
                 clearDragClasses();
-
-                if (!moved) return;
-                this.app.commitEdit();
-                this.updateZoneList();
-                if (this.app.updateUI) this.app.updateUI();
+                this.app.layerActions.drop(dragged, targetIndex);
             });
         });
     }
@@ -425,7 +425,7 @@ class ZoneListUI {
             const layerId = item.dataset.layerId;
             const layerKind = item.dataset.layerKind;
             const isSelected = this.isLayerSelected(layerKind, layerId);
-            const isMultiSelected = layerKind === 'zone' && this.app.selectedZoneIds.includes(layerId);
+            const isMultiSelected = layerKind === 'zone' && this.app.zoneManager.isSelected(layerId);
 
             item.classList.toggle('selected', isSelected);
             item.classList.toggle('multi-selected', isMultiSelected && !isSelected);

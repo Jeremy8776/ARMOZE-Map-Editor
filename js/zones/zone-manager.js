@@ -1,11 +1,19 @@
 /**
  * Zone Manager Module
  * Handles zone data, CRUD operations, and selection
+ *
+ * Selection: `selectedZoneIds` holds every selected zone. The last one is
+ * `selectedZoneId`, the zone the inspector shows. Setting selectedZoneId
+ * always leaves at most that one zone selected.
+ *
+ * Locks: updateZone, updateZones and deleteZone leave a locked zone alone,
+ * apart from the fields in UNLOCKED_FIELDS. Code that changes a zone object
+ * directly must check `locked` itself.
  */
 class ZoneManager {
     constructor(renderCallback) {
         this.zones = this.loadFromStorage();
-        this.selectedZoneId = null;
+        this.selectedZoneIds = [];
         this.hoveredZoneId = null;
         this.requestRender = renderCallback;
 
@@ -14,6 +22,17 @@ class ZoneManager {
         this.onZoneSelected = null;
         this.onZoneUpdated = null;
         this.onZoneDeleted = null;
+    }
+
+    /** What can still change on a locked zone. */
+    static get UNLOCKED_FIELDS() { return ['locked', 'visible', 'group', 'layerOrder']; }
+
+    get selectedZoneId() {
+        return this.selectedZoneIds[this.selectedZoneIds.length - 1] ?? null;
+    }
+
+    set selectedZoneId(id) {
+        this.selectedZoneIds = id ? [id] : [];
     }
 
     saveToStorage() {
@@ -46,6 +65,14 @@ class ZoneManager {
         return this.getZone(this.selectedZoneId);
     }
 
+    getSelectedZones() {
+        return this.selectedZoneIds.map(id => this.getZone(id)).filter(Boolean);
+    }
+
+    isSelected(id) {
+        return this.selectedZoneIds.includes(id);
+    }
+
     /** A complete zone from its shape and any fields that differ from the defaults. Not added yet. */
     buildZone(type, shape) {
         return {
@@ -75,10 +102,12 @@ class ZoneManager {
         };
     }
 
-    /** A copy must not claim the Workbench entity of the original. */
+    /** A copy must not claim the Workbench entity of the original. It starts unlocked and outside groups. */
     static unlinkCopy(zone) {
         delete zone.workbenchKey;
         delete zone.workbenchLink;
+        delete zone.locked;
+        delete zone.group;
         return zone;
     }
 
@@ -97,9 +126,56 @@ class ZoneManager {
         return zone;
     }
 
+    canUpdate(zone, updates) {
+        return !!zone && (!zone.locked || Object.keys(updates).every(key => ZoneManager.UNLOCKED_FIELDS.includes(key)));
+    }
+
+    /**
+     * Change several zones as one edit. `change` is given each zone and returns
+     * the fields to change, or null to leave it alone.
+     * @returns {number} how many zones changed
+     */
+    updateZones(ids, change, options = {}) {
+        let count = 0;
+        let last = null;
+        this.zones = this.zones.map(zone => {
+            const updates = ids.includes(zone.id) ? change(zone) : null;
+            if (!updates || !this.canUpdate(zone, updates)) return zone;
+            count++;
+            last = { ...zone, ...updates };
+            return last;
+        });
+        if (!count) return 0;
+        this.onZoneUpdated?.(this.getSelectedZone() || last, options);
+        if (options.persist !== false) this.saveToStorage();
+        this.requestRender();
+        return count;
+    }
+
+    /** Move zones by a Map of id to {dx, dy}, as one edit. */
+    moveZones(moves) {
+        return this.updateZones([...moves.keys()], zone => {
+            const { dx, dy } = moves.get(zone.id);
+            return Utils.offsetZone({ ...zone }, dx, dy);
+        });
+    }
+
+    /** Update the zone in the inspector, and copy changes in its look to the rest of the selection. */
+    updateSelection(updates, options = {}) {
+        const primary = this.getSelectedZone();
+        if (!this.canUpdate(primary, updates)) return null;
+        const look = ZoneStyle.changes(primary, updates);
+        if (this.selectedZoneIds.length > 1 && Object.keys(look).length) {
+            this.zones = this.zones.map(zone => (
+                zone.id !== primary.id && this.isSelected(zone.id) && !zone.locked ? { ...zone, ...look } : zone
+            ));
+        }
+        return this.updateZone(primary.id, updates, options);
+    }
+
     updateZone(id, updates, options = {}) {
         const zoneIndex = this.zones.findIndex(z => z.id === id);
-        if (zoneIndex !== -1) {
+        if (zoneIndex !== -1 && this.canUpdate(this.zones[zoneIndex], updates)) {
             this.zones[zoneIndex] = { ...this.zones[zoneIndex], ...updates };
             const updatedZone = this.zones[zoneIndex];
 
@@ -122,29 +198,38 @@ class ZoneManager {
     }
 
     deleteZone(id) {
-        const index = this.zones.findIndex(z => z.id === id);
-        if (index !== -1) {
-            this.zones.splice(index, 1);
-            if (this.selectedZoneId === id) {
-                this.selectZone(null);
-            }
+        return this.deleteZones([id]) > 0;
+    }
 
-            if (this.onZoneDeleted) {
-                this.onZoneDeleted(id);
-            }
-            this.saveToStorage();
-            this.requestRender();
+    /** @returns {number} how many were deleted. Locked zones stay. */
+    deleteZones(ids) {
+        const deleted = this.zones.filter(zone => ids.includes(zone.id) && !zone.locked).map(zone => zone.id);
+        if (!deleted.length) return 0;
+        this.zones = this.zones.filter(zone => !deleted.includes(zone.id));
+        if (deleted.some(id => this.isSelected(id))) {
+            this.selectZones(this.selectedZoneIds.filter(id => !deleted.includes(id)));
         }
+        this.onZoneDeleted?.(deleted);
+        this.saveToStorage();
+        this.requestRender();
+        return deleted.length;
     }
 
     selectZone(zoneId) {
-        this.selectedZoneId = zoneId;
-        const zone = this.getZone(zoneId);
+        this.selectZones(zoneId ? [zoneId] : []);
+    }
 
-        if (this.onZoneSelected) {
-            this.onZoneSelected(zone);
-        }
+    /** Select these zones. The inspector shows the last one. */
+    selectZones(ids) {
+        this.selectedZoneIds = [...new Set(ids)].filter(id => this.getZone(id));
+        this.onZoneSelected?.(this.getSelectedZone());
         this.requestRender();
+    }
+
+    toggleSelected(id) {
+        this.selectZones(this.isSelected(id)
+            ? this.selectedZoneIds.filter(other => other !== id)
+            : [...this.selectedZoneIds, id]);
     }
 
     setHoveredZone(zoneId) {
@@ -160,7 +245,7 @@ class ZoneManager {
         // Search in reverse order (top-most first)
         for (let i = this.zones.length - 1; i >= 0; i--) {
             const zone = this.zones[i];
-            if (!zone.visible) continue;
+            if (!zone.visible || zone.locked) continue;
 
             if (ZoneGeometry.contains(zone, point, 1 / zoom)) return zone;
         }

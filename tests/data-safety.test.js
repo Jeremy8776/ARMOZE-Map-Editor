@@ -95,10 +95,10 @@ test('style, visibility, rename, paste and reorder are undo steps and mark the t
     editor.addZone('B');
     const edits = {
         style: () => app.zoneManager.updateZone(zone.id, { color: '#123456' }),
-        visibility: () => app.contextMenu.toggleVisibility(zone.id),
+        visibility: () => app.layerActions.toggleVisible(app.layerActions.zoneLayers([zone.id])),
         rename: () => app.zoneManager.updateZone(zone.id, { name: 'Renamed' }),
-        duplicate: () => app.contextMenu.duplicateZone(zone.id),
-        paste: () => { app.contextMenu.copyZone(zone.id); app.contextMenu.pasteZone(); }
+        duplicate: () => app.layerActions.duplicate([zone.id]),
+        paste: () => { app.layerActions.copy([zone.id]); app.layerActions.paste(); }
     };
     for (const [name, edit] of Object.entries(edits)) {
         app.tabManager.markActiveTabClean();

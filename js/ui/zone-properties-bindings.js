@@ -208,6 +208,7 @@ function bindZonePropertiesEvents(ui) {
         els.floatingZoneName.addEventListener('click', () => {
             const overlay = ui.getSelectedOverlay?.();
             if (overlay) {
+                if (overlay.locked) return;
                 ui.app.notificationService?.showPrompt('', {
                     title: 'Rename Image',
                     defaultValue: ui.app.imageOverlayManager.getOverlayDisplayName(overlay),
@@ -224,7 +225,7 @@ function bindZonePropertiesEvents(ui) {
             }
 
             const zone = ui.app.zoneManager.getSelectedZone();
-            if (!zone) return;
+            if (!zone || zone.locked) return;
             ui.app.notificationService?.showPrompt('', {
                 title: 'Rename Zone',
                 defaultValue: zone.name,

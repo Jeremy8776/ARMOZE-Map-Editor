@@ -21,6 +21,12 @@ class HotkeyManager {
 
         if (isTyping) return;
 
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+            e.preventDefault();
+            this.app.layerActions.deleteSelected();
+            return;
+        }
+
         // Command/Ctrl Shortcuts
         if (e.ctrlKey || e.metaKey) {
             // Let context menu handle copy/paste/duplicate if applicable

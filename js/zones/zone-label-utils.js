@@ -91,37 +91,7 @@ class ZoneLabelUtils {
     }
 
     getZoneBounds(zone) {
-        if (zone.shape === 'marker') {
-            return { x: zone.cx, y: zone.cy, width: 0, height: 0 };
-        }
-        if (zone.shape === 'circle') {
-            return {
-                x: zone.cx - zone.radius,
-                y: zone.cy - zone.radius,
-                width: zone.radius * 2,
-                height: zone.radius * 2
-            };
-        }
-        if (zone.shape === 'rectangle') {
-            return {
-                x: zone.x,
-                y: zone.y,
-                width: zone.width,
-                height: zone.height
-            };
-        }
-        if (zone.shape === 'line') {
-            return {
-                x: Math.min(zone.x1, zone.x2),
-                y: Math.min(zone.y1, zone.y2),
-                width: Math.abs(zone.x2 - zone.x1),
-                height: Math.abs(zone.y2 - zone.y1)
-            };
-        }
-        if (zone.points?.length) {
-            return Utils.getPolygonBounds(zone.points);
-        }
-        return null;
+        return ZoneGeometry.bounds(zone);
     }
 
     applyZonePath(ctx, zone) {

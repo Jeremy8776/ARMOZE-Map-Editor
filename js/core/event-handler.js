@@ -135,23 +135,6 @@ class EventHandler {
             drawing.finishShape();
             return;
         }
-
-        // Delete selected zone (only when not typing)
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-            const selectedOverlay = this.imageOverlayManager?.getSelectedOverlay();
-            if (selectedOverlay) {
-                e.preventDefault();
-                this.imageOverlayManager.deleteOverlay(selectedOverlay.id);
-                return;
-            }
-        }
-
-        if ((e.key === 'Delete' || e.key === 'Backspace') && this.zoneManager.selectedZoneId) {
-            e.preventDefault();
-            this.zoneManager.deleteZone(this.zoneManager.selectedZoneId);
-            return;
-        }
-
     }
 }
 

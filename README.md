@@ -92,14 +92,18 @@ This launches the Electron desktop app.
 | Freehand tool | `D` |
 | Marker tool | `M` |
 | Route tool | `T` |
-| Toggle snap | `S` |
+| Grid and snap settings | `S` |
 | Fit view | `F` |
 | Open extractor | `Ctrl + Shift + T` |
 | Open documentation | `?` |
 | Export | `Ctrl + E` |
 | Undo | `Ctrl + Z` |
 | Redo | `Ctrl + Y` |
-| Delete selected zone | `Delete` / `Backspace` |
+| Select all | `Ctrl + A` |
+| Copy, paste, duplicate | `Ctrl + C`, `Ctrl + V`, `Ctrl + D` |
+| Group, ungroup | `Ctrl + G`, `Ctrl + Shift + G` |
+| Lock, unlock | `Ctrl + L` |
+| Delete selected zones | `Delete` / `Backspace` |
 
 ## Documentation
 

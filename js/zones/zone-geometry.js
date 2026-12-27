@@ -14,6 +14,8 @@ const ZoneGeometry = {
     FIELDS: ['cx', 'cy', 'radius', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points'],
     /** How close to a path counts as on it, in screen pixels. */
     PATH_REACH: 10,
+    /** Shortest side that shows a handle for a new point, in screen pixels. */
+    MIDPOINT_SPACE: 36,
 
     /** A path has no inside: it is hit near its line, and never filled. */
     isOpen(zone) {
@@ -53,6 +55,39 @@ const ZoneGeometry = {
         if (zone.shape === 'line') return { x: zone.x1, y: zone.y1 };
         if (zone.shape === 'rectangle') return { x: zone.x, y: zone.y };
         return Utils.getPolygonBounds(zone.points) || { x: 0, y: 0 };
+    },
+
+    /** The box around the shape. A marker is a point, because its symbol has no size on the map. */
+    bounds(zone) {
+        const { cx, cy, x, y, width, height } = zone;
+        if (zone.shape === 'marker') return { x: cx, y: cy, width: 0, height: 0 };
+        if (zone.shape === 'circle') {
+            return { x: cx - zone.radius, y: cy - zone.radius, width: zone.radius * 2, height: zone.radius * 2 };
+        }
+        if (zone.shape === 'rectangle') return { x, y, width, height };
+        return Utils.getPolygonBounds(this.pathPoints(zone)) || { x: 0, y: 0, width: 0, height: 0 };
+    },
+
+    /** Shapes whose points can be added and removed. */
+    hasEditablePoints(zone) {
+        return !!zone?.points && (zone.shape === 'polygon' || zone.shape === 'polyline');
+    },
+
+    /** Fewest points that still make the shape. */
+    minPoints(zone) {
+        return zone.shape === 'polyline' ? 2 : 3;
+    },
+
+    /** Middle of each side at least `minLength` long. `index` is where a new point there goes. */
+    midpoints(zone, minLength = 0) {
+        if (!this.hasEditablePoints(zone)) return [];
+        const { points } = zone;
+        const sides = this.isOpen(zone) ? points.length - 1 : points.length;
+        return Array.from({ length: sides }, (_, side) => {
+            const start = points[side];
+            const end = points[(side + 1) % points.length];
+            return { index: side + 1, x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, length: Utils.distance(start, end) };
+        }).filter(({ length }) => length >= minLength);
     },
 
     /** Points that can be dragged to change the shape. Rectangle: clockwise from the top left. */

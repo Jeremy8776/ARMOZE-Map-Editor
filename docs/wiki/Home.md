@@ -29,7 +29,12 @@ ARMOZE is a desktop-first Electron editor for building tactical map overlays and
 | Line | `L` |
 | Pen | `P` |
 | Freehand | `D` |
-| Snap | `S` |
+| Marker | `M` |
+| Route | `T` |
+| Select all | `Ctrl + A` |
+| Group, ungroup | `Ctrl + G`, `Ctrl + Shift + G` |
+| Lock, unlock | `Ctrl + L` |
+| Grid and snap settings | `S` |
 | Fit View | `F` |
 | Extractor | `Ctrl + Shift + T` |
 | Documentation | `?` |

@@ -10,7 +10,6 @@ class ZoneEditorApp {
         this.initServices();
         this.initUI();
         
-        this.selectedZoneIds = []; // For multi-select
         this.zoomTimeout = null;
         this.init();
     }
@@ -107,6 +106,7 @@ class ZoneEditorApp {
         this.gridSettingsService = new GridSettingsService(this);
         this.officialCalibrationService = new OfficialCalibrationService(this);
         this.extractorService = new MapExtractorService(this);
+        this.layerActions = new LayerActions(this);
         this.hotkeyManager = new HotkeyManager(this);
     }
 
@@ -323,10 +323,9 @@ class ZoneEditorApp {
             e.preventDefault();
             const pos = this.core.getMousePos(e);
             const mapPos = this.core.screenToMap(pos.x, pos.y);
-            const topLayer = this.toolManager.tools.select?.findTopLayerAtPoint(mapPos);
-            const zone = topLayer?.kind === 'zone' ? topLayer.item : null;
-            if (zone) this.zoneManager.selectZone(zone.id);
-            this.contextMenu.showForCanvas(e, zone);
+            const { zone, items } = this.toolManager.tools.select.gestures.menuAt(mapPos);
+            if (zone && !this.zoneManager.isSelected(zone.id)) this.zoneManager.selectZone(zone.id);
+            this.contextMenu.showForCanvas(e, zone, items);
         });
 
         this.core.onCoordsChanged = (x, y) => {
@@ -351,6 +350,7 @@ class ZoneEditorApp {
             this.renderer.drawSelection();
             const toolState = this.toolManager.getCurrentDrawState();
             this.renderer.drawSnapPreview(toolState.snapPreview);
+            this.renderer.drawSelectionBox(toolState.selectionBox);
             this.renderer.drawCurrentShape(
                 toolState.toolName,
                 toolState.points,
@@ -454,15 +454,7 @@ class ZoneEditorApp {
     }
 
     duplicateSelectedZone() {
-        const zone = this.zoneManager.getSelectedZone();
-        if (!zone) return;
-        const newZoneData = Utils.deepClone(zone);
-        Utils.offsetZone(newZoneData, 20);
-        ZoneManager.unlinkCopy(newZoneData);
-        delete newZoneData.id;
-        const newZone = this.zoneManager.createZone(zone.shape, newZoneData);
-        this.zoneManager.selectZone(newZone.id);
-        this.updateUI();
+        this.layerActions.duplicate(this.zoneManager.selectedZoneIds);
     }
 
     duplicateSelectedOverlay() {

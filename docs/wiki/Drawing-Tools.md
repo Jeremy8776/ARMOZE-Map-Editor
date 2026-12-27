@@ -7,6 +7,8 @@
 - Drag a zone to move it
 - Resize using handles
 - Drag floating labels when the label mode allows free placement
+- Drag over empty map to select every zone that is completely inside the box
+- Shift-click or Ctrl-click to add a zone to the selection, or take it out
 
 ### Rectangle (`R`)
 - Click and drag to create rectangular areas
@@ -39,9 +41,29 @@
 
 ## Snapping
 
-- Toggle snap with `S`
+- Turn snap on in the grid settings (`S`)
 - Snap applies while drawing and while editing selected geometry
 - The renderer provides visual snap feedback for edge alignment
+
+## Working with several zones
+
+- `Ctrl+A` selects all visible zones that are not locked. In the layer list, Shift-click selects a range
+- Drag one selected zone to move them all
+- The inspector aligns and spaces the selection. A style change goes to every selected zone, but only the setting you changed
+- Copy, paste, duplicate, hide and delete work on the whole selection
+
+## Points
+
+- Select a polygon or route. Drag a hollow dot in the middle of a side to add a point
+- Alt-click a point, or right-click it and choose **Remove Point**. A polygon keeps at least three points
+
+## Groups and locks
+
+- `Ctrl+G` groups the selected zones and `Ctrl+Shift+G` ungroups them
+- Click a group in the layer list to select it. Its buttons rename, ungroup, lock and hide it
+- Drag a layer onto a group to add it, or out of the group to remove it. Drag the group row to move it all
+- `Ctrl+L` locks or unlocks. A locked layer cannot be moved, changed or deleted, and clicks on the map go through it. Select it in the layer list to unlock it
+- **Read Zones from Workbench** still updates locked zones, after you agree to the changes
 
 ## Editing after creation
 

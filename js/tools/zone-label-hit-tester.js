@@ -56,7 +56,7 @@ class ZoneLabelHitTester {
     findZoneLabelAtPoint(zones, point, ctx = this.core.ctx) {
         for (let index = zones.length - 1; index >= 0; index--) {
             const zone = zones[index];
-            if (!zone.visible || this.labelUtils.getActiveLabelMode(zone) !== 'floating') continue;
+            if (!zone.visible || zone.locked || this.labelUtils.getActiveLabelMode(zone) !== 'floating') continue;
             const hit = this.getLabelHitBox(zone, point, ctx);
             if (hit) {
                 return zone;

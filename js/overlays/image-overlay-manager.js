@@ -59,7 +59,9 @@ class ImageOverlayManager {
             naturalHeight: overlay.naturalHeight || overlay.height || 0,
             rotation: overlay.rotation || 0,
             layerOrder: Number.isFinite(overlay.layerOrder) ? overlay.layerOrder : undefined,
-            renderVersion: overlay.renderVersion || 0
+            renderVersion: overlay.renderVersion || 0,
+            locked: overlay.locked || undefined,
+            group: overlay.group || undefined
         };
     }
 
@@ -225,6 +227,7 @@ class ImageOverlayManager {
         if (index === -1) return null;
 
         const currentOverlay = this.overlays[index];
+        if (currentOverlay.locked && Object.keys(updates).some(key => !ZoneManager.UNLOCKED_FIELDS.includes(key))) return null;
         const nextOverlay = {
             ...currentOverlay,
             ...updates
@@ -270,7 +273,7 @@ class ImageOverlayManager {
 
     deleteOverlay(id, options = {}) {
         const index = this.overlays.findIndex(overlay => overlay.id === id);
-        if (index === -1) return;
+        if (index === -1 || this.overlays[index].locked) return;
 
         this.overlays.splice(index, 1);
         if (this.selectedOverlayId === id) {
@@ -380,7 +383,7 @@ class ImageOverlayManager {
 
     findHandleAtPoint(point, zoom = 1) {
         const overlay = this.getSelectedOverlay();
-        if (!overlay) return -1;
+        if (!overlay || overlay.locked) return -1;
 
         const handleSize = 12 / zoom;
         const handles = this.getSelectionHandles(overlay);
@@ -399,7 +402,7 @@ class ImageOverlayManager {
 
     findRotationHandleAtPoint(point, zoom = 1) {
         const overlay = this.getSelectedOverlay();
-        if (!overlay) return false;
+        if (!overlay || overlay.locked) return false;
 
         const handle = this.getRotationHandle(overlay);
         if (!handle) return false;
@@ -411,7 +414,7 @@ class ImageOverlayManager {
     findOverlayAtPoint(point) {
         for (let index = this.overlays.length - 1; index >= 0; index--) {
             const overlay = this.overlays[index];
-            if (overlay.visible === false) continue;
+            if (overlay.visible === false || overlay.locked) continue;
 
             const localPoint = this.toOverlayLocalPoint(point, overlay);
             if (localPoint && Utils.pointInRect(localPoint, overlay)) {

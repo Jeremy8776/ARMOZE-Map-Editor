@@ -86,7 +86,8 @@ class ToolManager {
             points: tool?.drawingPoints || [],
             tempShape: tool?.tempShape || null,
             closeLoopHover: tool?.closeLoopHover || false,
-            snapPreview: tool?.snapPreview || null
+            snapPreview: tool?.snapPreview || null,
+            selectionBox: tool?.gestures?.boxRect() || null
         };
     }
 }

@@ -95,6 +95,7 @@ const ProjectSanitizer = {
             showLabel: zone.showLabel !== false,
             ...this.workbenchFields(zone),
             ...MarkerCatalog.fields(zone),
+            ...this.layerFields(zone),
             points
         };
     },
@@ -110,6 +111,14 @@ const ProjectSanitizer = {
         };
     },
 
+    /** Lock and group, the same for zones and overlays. */
+    layerFields(item) {
+        return {
+            locked: item.locked === true || undefined,
+            group: this.text(item.group, '').trim().slice(0, 60) || undefined
+        };
+    },
+
     overlay(overlay, usedIds = new Set()) {
         if (!overlay || typeof overlay !== 'object') return null;
         const name = this.text(overlay.name, 'overlay');
@@ -122,7 +131,8 @@ const ProjectSanitizer = {
             src: typeof overlay.src === 'string' && /^data:image\//i.test(overlay.src) ? overlay.src : '',
             svgMarkupOriginal: typeof overlay.svgMarkupOriginal === 'string' ? overlay.svgMarkupOriginal : '',
             tintColor: this.color(overlay.tintColor, '#ffffff'),
-            tintMode: ['vector', 'flat', 'pixel'].includes(overlay.tintMode) ? overlay.tintMode : 'pixel'
+            tintMode: ['vector', 'flat', 'pixel'].includes(overlay.tintMode) ? overlay.tintMode : 'pixel',
+            ...this.layerFields(overlay)
         };
     },
 

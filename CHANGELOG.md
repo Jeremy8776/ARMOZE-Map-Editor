@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Send to Mod**: choose your mod folder once, then write both scripts into it from the Export window. ARMOZE asks before replacing a file it did not write or that you changed. An optional check compiles the mod in Workbench and shows pass or fail.
 - **Mission markers**: 12 marker types, such as spawn, objective, vehicle and headquarters, with NATO-style symbols for four sides. Press `M`. Choose a game prefab for a marker and the Workbench plugin places it in the world. The game script lists them with `GetMarkers()`.
 - **Routes**: plain routes, patrol routes with arrows, and phase lines named at both ends. Press `T`. A patrol route with a waypoint prefab makes one waypoint for each point.
+- **Several zones at once**: Shift-click, drag a box over empty map, or press `Ctrl+A`. Move, restyle, copy, hide or delete them together. A style change copies only what you changed, so each zone keeps its own colour.
+- **Align and space**: line zones up on any edge or centre, or make equal gaps between three or more. Other zones line up with a locked one.
+- **Edit points**: drag the dot in the middle of a side to add a point. Alt-click a point, or right-click it, to remove it.
+- **Layer groups**: `Ctrl+G` groups the selected zones. Fold, rename, hide, lock or drag a whole group in the layer list. Images can join a group too.
+- **Locks**: `Ctrl+L` locks a zone or image, so it cannot be moved, changed or deleted. Clicks go through it to what is below.
 - **Enter** finishes a route or a pen shape.
 - **Read Zones from Workbench**: triggers and shapes you moved, resized or added in the World Editor come back onto the map, as one undo step. Your own triggers and shapes stay linked, so sending zones again updates them in place. The terrain size in Workbench can calibrate the map.
 - **Workbench plugin**: now available. Running it again updates its own entities and removes deleted zones instead of adding duplicates. Everything else in the world is left alone.
@@ -27,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Image export**: follows the layer order shown in the editor. Borders, line widths and labels are now large enough to read on the whole map, or match your current view. Lines use their own border width.
 - **Image size**: images keep the size of the map. Resizing to a power of two is now a choice, on by default for the overlay texture and off for Map + Overlay, and the window shows the final size.
 - **Uncalibrated maps**: ARMOZE asks before it exports world coordinates from a map that is not calibrated, and notes the map scale in the exported script and JSON. A scale or origin typed in the Export window is now remembered for the map.
+- **Right-click menu**: it now opens on the map, and Rename works.
+- **Label rotation**: selecting a zone shows its own rotation. Before, an edit could give it the rotation of the last zone.
 - **Dropdowns**: the dropdown watcher no longer reacts to its own changes, which froze the editor at start on current Chromium.
 - **EnfusionScript export**: declares the matching component class and adds `GetZones()`. The file now compiles in Workbench: `ZoneDefinition` members use `m_` names (`m_sName`, `m_vCenter`, `m_aPoints`), several zones no longer redeclare one variable, and backslashes or line breaks in zone names are handled.
 
