@@ -125,6 +125,7 @@
                     <button class="tool-btn" id="btnOpenTerrain" title="Terrain (H)"><i data-lucide="mountain"></i></button>
                     <button class="tool-btn" id="btnOpenTemplates" title="Mission Templates (N)"><i data-lucide="layout-template"></i></button>
                     <button class="tool-btn" id="btnOpenBriefing" title="Briefing Slides (B)"><i data-lucide="presentation"></i></button>
+                    <button class="tool-btn" id="btnPushOverlayToolbar" title="Put Overlay on In-Game Map (O)" hidden><i data-lucide="map-pinned"></i></button>
                     <button class="tool-btn" id="btnReadWorkbench" title="Read Zones from Workbench" hidden><i data-lucide="file-down"></i></button>
                     <button class="tool-btn" id="btnOpenExtractor" title="Texture Extractor (Ctrl+Shift+T)"><i data-lucide="package-search"></i></button>
                     <button class="tool-btn" id="btnSendFeedback" title="Send Feedback"><i data-lucide="message-square-warning"></i></button>
@@ -247,6 +248,8 @@
     <script src="js/services/world-zone-reader.js"></script>
     <script src="js/services/zone-runtime-template.js"></script>
     <script src="js/services/script-generator.js"></script>
+    <script src="js/services/overlay-script-template.js"></script>
+    <script src="js/services/texture-encoder.js"></script>
     <script src="js/services/map-extractor-service.js"></script>
 
     <!-- UI -->
@@ -281,6 +284,7 @@
 
     <script src="js/ui/export-dialog-ui.js"></script>
     <script src="js/ui/mod-export-ui.js"></script>
+    <script src="js/ui/mod-overlay-ui.js"></script>
     <script src="js/ui/world-zones-ui.js"></script>
     <script src="js/export-handler.js"></script>
     <script src="js/context-menu.js"></script>

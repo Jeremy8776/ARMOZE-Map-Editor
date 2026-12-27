@@ -88,6 +88,10 @@ class HotkeyManager {
                     e.preventDefault();
                     this.app.templatesUI.show();
                     break;
+                case 'o':
+                    e.preventDefault();
+                    this.app.modOverlayUI.push();
+                    break;
                 case 'j':
                     e.preventDefault();
                     this.app.goToPlace.ask();

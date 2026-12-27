@@ -67,6 +67,7 @@ ARMOZE is an Electron desktop editor for building map overlays and gameplay zone
 - EnfusionScript export
 - Workbench Plugin export
 - PNG / TIFF overlay export (image overlay or map + overlay composite)
+- Overlay sent straight to the in-game 2D map of your mod, with no image import
 - JSON config export
 - Coordinate foundation controls with origin offset, map scale, invert-Y, and calibration
 - Save/load full projects as JSON
@@ -97,6 +98,7 @@ This launches the Electron desktop app.
 | Line of sight | `I` |
 | Briefing slides | `B` |
 | Mission templates | `N` |
+| Put the overlay on the in-game map | `O` |
 | Go to grid reference | `J` |
 | Grid and snap settings | `S` |
 | Fit view | `F` |

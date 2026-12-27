@@ -72,6 +72,29 @@ async function resolveInside(dir, relative) {
 }
 
 /**
+ * What writing one script would do. Writes nothing.
+ * @returns {Promise<{file: string, content: string, changed: boolean, conflict: Object|null}>}
+ */
+async function planScript(dir, relative, script, approved) {
+    if (typeof script !== 'string' || !script || script.length > MAX_SCRIPT_LENGTH) {
+        throw new Error('The exported script is missing or too large.');
+    }
+    const file = await resolveInside(dir, relative);
+    const existing = await fs.readFile(file, 'utf8').catch(error => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+    });
+    const content = stampScript(script);
+    const isOurs = existing === null || isUntouchedExport(existing) || approved?.[relative] === sha1(existing);
+    return {
+        file,
+        content,
+        changed: existing === null || normalise(existing) !== content,
+        conflict: isOurs ? null : { file: relative, checksum: sha1(existing), edited: STAMP.test(normalise(existing)) }
+    };
+}
+
+/**
  * Write the scripts, or report which existing files need approval first. In
  * that case nothing is written.
  * @param {Object} scripts   script text for any of the MOD_FILES keys
@@ -79,25 +102,11 @@ async function resolveInside(dir, relative) {
  */
 async function sendScripts(candidate, scripts, approved = {}) {
     const { dir } = await assertAddonDirectory(candidate);
-    const jobs = [];
-    const conflicts = [];
     const wanted = Object.entries(MOD_FILES).filter(([key]) => scripts && Object.hasOwn(scripts, key));
     if (!wanted.length) throw new Error('There is nothing to send.');
-    for (const [key, relative] of wanted) {
-        const script = scripts[key];
-        if (typeof script !== 'string' || !script || script.length > MAX_SCRIPT_LENGTH) {
-            throw new Error('The exported script is missing or too large.');
-        }
-        const file = await resolveInside(dir, relative);
-        const existing = await fs.readFile(file, 'utf8').catch(error => {
-            if (error.code === 'ENOENT') return null;
-            throw error;
-        });
-        if (existing !== null && !isUntouchedExport(existing) && approved?.[relative] !== sha1(existing)) {
-            conflicts.push({ file: relative, checksum: sha1(existing), edited: STAMP.test(normalise(existing)) });
-        }
-        jobs.push({ file, content: stampScript(script) });
-    }
+    const jobs = [];
+    for (const [key, relative] of wanted) jobs.push(await planScript(dir, relative, scripts[key], approved));
+    const conflicts = jobs.map(job => job.conflict).filter(Boolean);
     if (conflicts.length) return { sent: false, conflicts };
 
     for (const { file, content } of jobs) {
@@ -129,7 +138,7 @@ async function readWorldZones(documentsDir) {
     }
 }
 
-function registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon }) {
+function registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon, sendOverlay }) {
     const settingsFile = path.join(app.getPath('userData'), 'mod-target.json');
     let checking = false;
 
@@ -166,6 +175,12 @@ function registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon }) {
         return result;
     }));
 
+    ipcMain.handle('mod-target-send-overlay', reply(async (payload) => {
+        const result = await sendOverlay(await requireTarget(), payload);
+        logger.info('mod-target', result.sent ? 'Overlay sent to mod' : 'Existing files need approval', result);
+        return result;
+    }));
+
     ipcMain.handle('mod-target-read-zones', reply(() => readWorldZones(app.getPath('documents'))));
 
     ipcMain.handle('mod-target-check', reply(async () => {
@@ -184,4 +199,4 @@ function registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon }) {
     }));
 }
 
-module.exports = { MOD_FILES, WORLD_ZONES_FILE, assertAddonDirectory, isUntouchedExport, readWorldZones, registerModTargetIpc, sendScripts, stampScript };
+module.exports = { MOD_FILES, WORLD_ZONES_FILE, assertAddonDirectory, isUntouchedExport, planScript, readWorldZones, registerModTargetIpc, resolveInside, sendScripts, stampScript };

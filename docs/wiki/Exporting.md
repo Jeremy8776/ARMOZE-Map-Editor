@@ -117,6 +117,35 @@ ARMOZE asks before it replaces a file it did not write, or one you changed after
 
 Tick **Check that the mod compiles in Workbench** to compile the whole mod after sending. This needs Arma Reforger Tools from Steam, takes a few seconds, and Workbench must be closed. The result is pass, fail with the first errors, or not checked with the reason. The check covers scripts only. It does not tell you about a missing dependency that no script uses. Workbench may add its normal `resourceDatabase.rdb` file to the mod folder.
 
+## Put the overlay on the in-game map
+
+This shows your zones on the 2D map that players open, in Workbench and in the game. You do not need to save or import an image.
+
+1. Calibrate the map first. The overlay uses the calibration for its position and size
+2. Show the layers you want to see. Hidden zones and images are left out
+3. Press `O`, or select **Put Overlay on In-Game Map** in the Export window. The first time, choose your mod folder
+4. In Workbench, start the game mode and open the map
+
+To change it, edit your zones and press `O` again. Close and open the map to see the new overlay. You do not need to restart the game mode.
+
+If Workbench was open when you first did this, or when you changed the calibration, stop the game mode and choose **Reload Scripts** in the Script Editor.
+
+ARMOZE writes these files into the mod:
+
+| File | Purpose |
+| --- | --- |
+| `UI/ARMOZE/ARMOZE_MapOverlay.png` | The image |
+| `UI/ARMOZE/ARMOZE_MapOverlay.edds` and `.edds.meta` | The same image as a game texture, and its resource ID |
+| `Scripts/Game/ARMOZE_MapOverlay.c` | Shows the texture on the map at the right place |
+
+Good to know:
+
+- A mod has one overlay. It shows on the map of every world in that mod, at the same coordinates
+- It shows on every 2D map in the game, for every player. It lies on top of the map and its built-in icons, and under player markers and drawings
+- **Border and Label Size** in the Export window also applies to the overlay
+- ARMOZE asks before it replaces an image or script that it did not write, or that you changed. It keeps your import settings
+- To remove the overlay, delete the script and the `UI/ARMOZE` folder
+
 ## Briefing slides
 
 Press `B` to open the Briefing window.

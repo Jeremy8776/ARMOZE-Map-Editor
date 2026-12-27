@@ -14,15 +14,19 @@ class ZoneExportRenderer {
         this.drawTerrain = null;
     }
 
+    /** @param {Object} settings  `size` draws the whole map area at another size, for a texture */
     exportAsImage(settings = {}) {
         if (!this.core.mapImage) return null;
 
+        const { mapWidth, mapHeight } = this.core;
+        const { width, height } = settings.size || { width: mapWidth, height: mapHeight };
         const exportCanvas = document.createElement('canvas');
-        exportCanvas.width = this.core.mapWidth;
-        exportCanvas.height = this.core.mapHeight;
+        exportCanvas.width = width;
+        exportCanvas.height = height;
         const ctx = exportCanvas.getContext('2d');
 
-        ctx.clearRect(0, 0, this.core.mapWidth, this.core.mapHeight);
+        ctx.clearRect(0, 0, width, height);
+        if (settings.size) ctx.scale(width / mapWidth, height / mapHeight);
 
         const unit = ExportImageOptions.annotationScale(settings.annotationMode, this.core);
         if (settings.includeMap) this.paintMap(ctx, unit);

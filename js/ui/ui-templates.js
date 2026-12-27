@@ -387,6 +387,8 @@ const UITemplates = {
                         </div>
                         <label class="mod-check-row"><input type="checkbox" id="modCompileCheck"> Check that the mod compiles in Workbench</label>
                         <p class="modal-hint">Writes the script and the Workbench plugins into the mod's Scripts/Game and Scripts/WorkbenchGame folders.</p>
+                        <button class="btn btn-secondary btn-full" id="btnPushOverlay" hidden>Put Overlay on In-Game Map</button>
+                        <p class="modal-hint">Shows your visible zones on the map in Workbench and in game, at the calibrated position. Do it again to replace them. On the map, press O.</p>
                     </div>
                 </div>
                 <div class="modal-footer">

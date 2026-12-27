@@ -132,6 +132,7 @@ class ZoneEditorApp {
         this.contextMenu = new ContextMenu(this);
         this.exportDialogUI = new ExportDialogUI(this);
         this.modExportUI = new ModExportUI(this);
+        this.modOverlayUI = new ModOverlayUI(this);
         this.worldZonesUI = new WorldZonesUI(this);
         this.goToPlace = new GoToPlace(this);
         this.terrainUI = new TerrainUI(this);
@@ -146,6 +147,7 @@ class ZoneEditorApp {
         this.windowControls.init();
         this.exportDialogUI.init();
         this.modExportUI.init();
+        this.modOverlayUI.init();
         this.worldZonesUI.init();
         this.goToPlace.init();
         this.terrainUI.init();

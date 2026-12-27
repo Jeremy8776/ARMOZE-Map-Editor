@@ -83,11 +83,21 @@ class ModExportUI {
 
     /** @returns {Promise<string[]|null>} written files, or null when stopped */
     async writeScripts(scripts) {
+        const result = await this.sendWithApproval(approved => this.api.sendToMod({ scripts, approved }));
+        return result && result.files;
+    }
+
+    /**
+     * Send, and ask first when a file is not ours to replace.
+     * @param {(approved: Object) => Promise<Object>} send
+     * @returns {Promise<Object|null>} the result, or null when stopped
+     */
+    async sendWithApproval(send) {
         let approved = {};
         for (;;) {
-            const result = await this.api.sendToMod({ scripts, approved });
+            const result = await send(approved);
             if (!result.ok) throw new Error(result.error);
-            if (result.sent) return result.files;
+            if (result.sent) return result;
             // Ask again if a file changed while the question was open.
             const replace = await this.notifications.showConfirm(ModExportUI.conflictMessage(result.conflicts), {
                 title: 'Replace Files?', confirmLabel: 'Replace', cancelLabel: 'Keep My Files', tone: 'danger'
