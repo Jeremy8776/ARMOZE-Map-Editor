@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Workbench plugin**: now available. Running it again updates its own entities and removes deleted zones instead of adding duplicates. Everything else in the world is left alone.
 
 ### Fixed
+- **Official maps**: an installed map could be blank or damaged, because parts of the download were written in the wrong place. If one of your maps looks wrong, remove it and install it again.
 - **Tabs**: clicking the open tab no longer reloads an old copy over your work, and closing a tab no longer writes its zones into another tab.
 - **Undo**: one step per edit. The first zone, deletes, style, label, visibility, rename, paste and layer order can all be undone and redone.
 - **Unsaved work**: closing a tab or the window, or restarting to update, asks first, and still asks if the update installer fails to start. Documentation opens in its own window. The unsaved marker clears only after the project file is written.
