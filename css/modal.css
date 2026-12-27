@@ -157,34 +157,6 @@
 }
 
 /* Formats that exist in the build but are not ready for users yet. */
-.export-option-disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.export-option-disabled:hover {
-    border-color: var(--color-border);
-}
-
-.export-option-disabled input {
-    cursor: not-allowed;
-}
-
-.coming-soon-tag {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    vertical-align: middle;
-    background: rgba(var(--color-accent-rgb), 0.18);
-    color: var(--color-accent);
-    border: 1px solid rgba(var(--color-accent-rgb), 0.35);
-}
-
 .export-settings {
     padding-top: var(--spacing-md);
     border-top: 1px solid var(--color-border);

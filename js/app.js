@@ -120,6 +120,7 @@ class ZoneEditorApp {
         this.mapBrowserUI = new MapBrowserUI(this);
         this.extractorUI = new MapExtractorUI(this);
         this.contextMenu = new ContextMenu(this);
+        this.modExportUI = new ModExportUI(this);
     }
 
     init() {
@@ -127,6 +128,7 @@ class ZoneEditorApp {
         this.themedSelect.init();
         this.themedTooltip.init();
         this.windowControls.init();
+        this.modExportUI.init();
         this.tabManager.init(this.elements.tabBar);
         this.zoneListUI.init({
             zoneCount: this.elements.zoneCount,
@@ -475,14 +477,7 @@ class ZoneEditorApp {
     handleExport() {
         if (!this.applyCoordinateInputs()) return;
         const format = document.querySelector('input[name="exportFormat"]:checked').value;
-        const settings = {
-            coordinateSystem: this.coordinateSystem.getSettings(),
-            textureSuffix: this.elements.textureSuffix?.value || Constants.DEFAULT_TEXTURE_SUFFIX,
-            resizeToPow2: this.elements.resizePow2?.checked ?? true,
-            baseName: this.elements.baseName?.value || Constants.DEFAULT_EXPORT_FILENAME,
-            imageFormat: document.getElementById('imageFormat')?.value || 'png'
-        };
-        this.exportHandler.export(format, settings);
+        this.exportHandler.export(format, ExportHandler.readSettings(this));
         this.hideExportModal();
     }
 

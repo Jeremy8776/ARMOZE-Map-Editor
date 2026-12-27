@@ -4,10 +4,10 @@
 
 | Format | Label in app | Use |
 | --- | --- | --- |
-| Script export | `EnfusionScript (.c)` | Direct code export for script-driven zone logic |
+| Script export | `EnfusionScript (.c)` | Game mode component with zone checks and player enter/leave events |
 | Overlay image | `Image Overlay (.png)` | Transparent overlay output |
 | JSON export | `JSON Config` | Portable exported configuration |
-| Workbench export | `Workbench Plugin (.c)` | Script-based Workbench workflow |
+| Workbench export | `Workbench Plugin (.c)` | Creates or updates trigger entities in the World Editor |
 
 ## Enfusion Workbench coordinates
 
@@ -27,6 +27,60 @@ The live cursor readout, selected-zone data, snapping grid, EnfusionScript expor
 Select a drawn circle, rectangle, line, or polygon and open **Exact Coordinates** in the Zone Inspector. Enter Workbench X/Z values in metres, then choose **Pin to Coordinates**. Circle radius and rectangle dimensions are also entered in metres, so a circle can be placed at `X 1191.721`, `Z 1448.443` with a `1000 m` radius without estimating against the image.
 
 The Workbench Transformation panel shows coords as X, Y, Z where **Y is elevation** (height above ground). When copying a position from Workbench, take the **X** and **Z** values and ignore Y.
+
+## Zones in your game mode
+
+`EnfusionScript (.c)` exports `SCR_ZoneManagerComponent`. Put the file in your mod's `Scripts/Game` folder and add the component to your game mode entity.
+
+| Call | Result |
+| --- | --- |
+| `zone.IsInside(position)` | True when the position is inside that zone |
+| `zoneManager.IsInside(position)` | True when the position is inside any zone |
+| `zoneManager.GetZoneAt(position)` | The zone at the position, or `null`. Where zones overlap, the one drawn on top wins |
+| `zoneManager.GetZones()` | Every exported zone |
+| `zoneManager.GetOnPlayerEnterZone()` | Event: a player entered a zone |
+| `zoneManager.GetOnPlayerLeaveZone()` | Event: a player left a zone, died, lost their character or disconnected |
+
+```c
+void Setup(SCR_ZoneManagerComponent zoneManager)
+{
+    zoneManager.GetOnPlayerEnterZone().Insert(OnEnterZone);
+}
+
+void OnEnterZone(int playerId, ZoneDefinition zone)
+{
+    Print("Player " + playerId + " entered " + zone.m_sName);
+}
+```
+
+- Checks use the shape you drew, not a circle around it. Height is ignored.
+- **Lines have no area.** Nothing is ever inside a line, so a line has no enter or leave events. Draw a thin rectangle if you need them. Lines are still in `GetZones()`.
+- Events run on the server only. Positions are checked twice a second, so a player who crosses a small zone faster than that can be missed.
+- Overlapping zones each send their own events.
+- Keep your own code in another file. The next export replaces this one.
+
+## Workbench plugin
+
+`Workbench Plugin (.c)` goes in your mod's `Scripts/WorkbenchGame` folder. Open your world, then run **Plugins > ARMOZE: Import Zones**.
+
+Each zone becomes a trigger entity. Triggers in the engine are spheres, so shapes other than circles get the smallest sphere around their bounds plus an outline of the true shape. Use the game mode component above when you need the exact shape.
+
+Run the plugin again after a new export:
+
+- Zones you moved, resized or renamed are updated in place. Components, child entities and other settings you added stay.
+- Zones you deleted in ARMOZE are removed from the world. One that has child entities is kept, with a warning in the log.
+- Everything else in the world is left alone, including copies you made of a zone entity.
+
+The plugin finds its entities by name, for example `Red_Base_ARMOZE_51a58144_a87d850b`. Keep the part from `_ARMOZE_` onwards. If you change it, the next import makes a new entity.
+
+## Send to Mod
+
+1. In the Export window, choose your mod folder. This is the source folder that holds the `.gproj` file. ARMOZE remembers it.
+2. Select **Send to Mod**. ARMOZE writes `Scripts/Game/SCR_ZoneManagerComponent.c` and `Scripts/WorkbenchGame/ARMOZE_ImportZonesPlugin.c`.
+
+ARMOZE asks before it replaces a file it did not write, or one you changed afterwards. If you already have an older copy of either script in another folder of the mod, delete it, because two copies of a class do not compile.
+
+Tick **Check that the mod compiles in Workbench** to compile the whole mod after sending. This needs Arma Reforger Tools from Steam, takes a few seconds, and Workbench must be closed. The result is pass, fail with the first errors, or not checked with the reason. The check covers scripts only. It does not tell you about a missing dependency that no script uses. Workbench may add its normal `resourceDatabase.rdb` file to the mod folder.
 
 ## Typical export workflow
 

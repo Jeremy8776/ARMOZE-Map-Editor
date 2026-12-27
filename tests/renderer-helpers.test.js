@@ -30,7 +30,8 @@ const ExportHandler = loadScriptExport('js/export-handler.js', 'ExportHandler', 
     Utils
 });
 const WorkbenchPluginGenerator = loadScriptExport('js/services/workbench-plugin-generator.js', 'WorkbenchPluginGenerator');
-const ScriptGenerator = loadScriptExport('js/services/script-generator.js', 'ScriptGenerator', { WorkbenchPluginGenerator });
+const ZoneRuntimeTemplate = loadScriptExport('js/services/zone-runtime-template.js', 'ZoneRuntimeTemplate');
+const ScriptGenerator = loadScriptExport('js/services/script-generator.js', 'ScriptGenerator', { WorkbenchPluginGenerator, ZoneRuntimeTemplate });
 const CalibrationService = loadScriptExport('js/services/calibration-service.js', 'CalibrationService', {
     document: { getElementById: () => null }
 });

@@ -6,6 +6,8 @@ const packageMetadata = require('./package.json');
 const { registerExtractorIpc } = require('./extractor-ipc');
 const { createEditorWindow, getEditorWindow, registerWindowIpc, hardenWebContents } = require('./editor-window');
 const { registerFileIpc } = require('./file-ipc');
+const { registerModTargetIpc } = require('./mod-target');
+const { checkAddon } = require('./workbench-check');
 const { createAppLogger, installConsoleCapture } = require('./app-logger');
 const { registerDesktopIntegrations } = require('./desktop-integrations');
 
@@ -39,6 +41,7 @@ hardenWebContents({ app, shell, getGitHubRepositoryPath });
 registerWindowIpc({ ipcMain });
 registerFileIpc({ ipcMain, dialog, shell });
 registerExtractorIpc({ app, ipcMain, logger, appDir: __dirname });
+registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon });
 
 app.whenReady().then(() => {
     app.setAppUserModelId('com.armoze.editor');

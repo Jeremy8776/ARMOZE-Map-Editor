@@ -21,12 +21,15 @@ function loadScriptExport(relativePath, exportName, extraContext = {}) {
     return context.module.exports;
 }
 
+const WorkbenchPluginTemplate = loadScriptExport('js/services/workbench-plugin-template.js', 'WorkbenchPluginTemplate');
+const ZoneRuntimeTemplate = loadScriptExport('js/services/zone-runtime-template.js', 'ZoneRuntimeTemplate');
 const WorkbenchPluginGenerator = loadScriptExport(
     'js/services/workbench-plugin-generator.js',
-    'WorkbenchPluginGenerator'
+    'WorkbenchPluginGenerator',
+    { WorkbenchPluginTemplate, TextEncoder }
 );
 const ScriptGenerator = loadScriptExport('js/services/script-generator.js', 'ScriptGenerator', {
-    WorkbenchPluginGenerator
+    WorkbenchPluginGenerator, ZoneRuntimeTemplate
 });
 const Utils = loadScriptExport('js/utils.js', 'Utils');
 const ExportHandler = loadScriptExport('js/export-handler.js', 'ExportHandler', {
@@ -43,110 +46,102 @@ const RECT = { name: 'Blue Base', profileId: 'blufor', shape: 'rectangle', x: 10
 const LINE = { name: 'MSR Wolf', profileId: 'safe', shape: 'line', x1: 0, y1: 0, x2: 800, y2: 600, color: '#00ff88', opacity: 1 };
 const POLY = { name: 'Patrol Sector', profileId: 'restricted', shape: 'polygon', points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], color: '#ff4757', opacity: 0.2 };
 
-/** Collect `Identifier(` call sites from generated Enforce source. */
-function calledFunctions(script) {
-    const ignored = new Set(['if', 'for', 'foreach', 'while', 'switch', 'return', 'Vector', 'Print', 'super']);
-    return [...new Set([...script.matchAll(/(?:^|[\s=!(])([A-Za-z_]\w*)\s*\(/gm)].map(m => m[1]))]
-        .filter(name => !ignored.has(name));
+/** Arguments of each ImportZone(...) call: name, key, x, z, radius, then the outline flags. */
+function importCalls(script) {
+    return [...script.matchAll(/^\t\tImportZone\("([^"]*)", "([^"]*)", ([-\d.]+), ([-\d.]+), ([-\d.]+)(, points, (true|false))?\);$/gm)]
+        .map(([, name, key, x, z, radius, outline, closed]) => ({
+            name, key, x: Number(x), z: Number(z), radius: Number(radius), outline: !!outline, closed: closed === 'true'
+        }));
 }
 
-/** Collect method names defined inside the generated plugin class. */
-function definedMethods(script) {
-    return [...script.matchAll(/^\t(?:protected\s+|override\s+)*(?:void|bool|int|float|string|vector)\s+(\w+)\s*\(/gm)]
-        .map(m => m[1]);
+function insertedPoints(script) {
+    return [...script.matchAll(/^\s+[\w.]+\.Insert\(Vector\(([-\d.]+), 0, ([-\d.]+)\)\);$/gm)].map(m => [Number(m[1]), Number(m[2])]);
 }
 
 test('Workbench plugin defines every function it calls', () => {
     const script = WorkbenchPluginGenerator.generate([CIRCLE, RECT, LINE, POLY]);
-    // Print/Vector are engine globals; everything else must be defined here.
-    const engineGlobals = new Set(['Print', 'Vector']);
-    const defined = new Set([...definedMethods(script), 'Run']);
-    // Members invoked on the api/entity objects are qualified (api.X), so the
-    // bare call sites must all resolve to methods in this file.
-    const bare = [...script.matchAll(/^\t\t\t?(?:if \()?([A-Za-z_]\w*)\(/gm)].map(m => m[1]);
-    for (const name of bare) {
-        if (engineGlobals.has(name)) continue;
-        assert.ok(defined.has(name), `generated plugin calls ${name}() but never defines it`);
+    const defined = new Set([...script.matchAll(/^\t(?:protected |override )+[\w<>]+ (\w+)\(/gm)].map(m => m[1]));
+    const known = new Set(['Print', 'Vector', 'if', 'for', 'foreach', 'WorkbenchPluginAttribute', 'ContainerIdPathEntry']);
+    const code = script.replace(/\/\/.*$/gm, '').replace(/"[^"]*"/g, '""');
+    for (const [, name] of code.matchAll(/(?<![.\w])([A-Za-z_]\w*)\s*\(/g)) {
+        assert.ok(defined.has(name) || known.has(name), `generated plugin calls ${name}() but never defines it`);
     }
-    assert.ok(defined.has('CreateZoneTrigger'), 'expected a CreateZoneTrigger helper');
+    assert.ok(defined.has('ImportZone') && defined.has('RemoveStale'));
 });
 
 test('Workbench plugin only calls documented WorldEditorAPI members', () => {
-    // Verified against BohemiaInteractive/Arma-Reforger-Script-Diff:
-    // scripts/Core/generated/WorkbenchAPI/WorldEditorAPI.c
+    // Checked against Workbench\docs of Arma Reforger Tools 1.9 and by running it.
     const documented = new Set([
-        'BeginEntityAction', 'EndEntityAction', 'UndoOrRedoIsRestoring',
-        'GetCurrentEntityLayerId', 'CreateEntity', 'SetVariableValue',
-        'CreateObjectArrayVariableMember', 'TryGetTerrainSurfaceY', 'GetApi'
+        'BeginEntityAction', 'EndEntityAction', 'UndoOrRedoIsRestoring', 'IsPrefabEditMode', 'IsGameMode',
+        'GetCurrentEntityLayerId', 'GetCurrentSubScene', 'GetEditorEntityCount', 'GetEditorEntity', 'FindEntityByName',
+        'CreateEntity', 'DeleteEntity', 'RenameEntity', 'SourceToEntity', 'SetVariableValue', 'BeginEditSequence',
+        'EndEditSequence', 'CreateObjectArrayVariableMember', 'RemoveObjectArrayVariableMember', 'TryGetTerrainSurfaceY'
     ]);
     const script = WorkbenchPluginGenerator.generate([CIRCLE, POLY]);
-    const apiCalls = [...new Set([...script.matchAll(/\bapi\.(\w+)\s*\(/g)].map(m => m[1]))];
-    assert.ok(apiCalls.length > 0, 'expected the plugin to use the WorldEditorAPI');
-    for (const call of apiCalls) {
-        assert.ok(documented.has(call), `api.${call}() is not a documented WorldEditorAPI member`);
-    }
-    assert.match(script, /Workbench\.GetModule\(WorldEditor\)/, 'must acquire the API via Workbench.GetModule');
-    assert.doesNotMatch(script, /GenericComponent\.GetWorldEditorAPI/, 'GenericComponent.GetWorldEditorAPI is not a real API');
+    const apiCalls = new Set([...script.matchAll(/\bm_Api\.(\w+)\s*\(/g)].map(m => m[1]));
+    assert.ok(apiCalls.size > 0, 'expected the plugin to use the WorldEditorAPI');
+    for (const call of apiCalls) assert.ok(documented.has(call), `${call}() is not a documented WorldEditorAPI member`);
+    assert.match(script, /Workbench\.GetModule\(WorldEditor\)/);
 });
 
 test('Workbench plugin places a circle zone at its exact world X/Z and radius', () => {
-    const script = WorkbenchPluginGenerator.generate([CIRCLE]);
-    assert.match(script, /CreateZoneTrigger\(api, layerId, "Red_Base", 1200\.00, 3400\.00, "250\.00"\)/);
-    assert.match(script, /SetVariableValue\(entity, null, "SphereRadius", radius\)/);
+    const [call] = importCalls(WorkbenchPluginGenerator.generate([CIRCLE]));
+    assert.deepEqual([call.name, call.x, call.z, call.radius, call.outline], ['Red_Base', 1200, 3400, 250, false]);
 });
 
-test('Workbench plugin never emits placeholder geometry for a line zone', () => {
-    // Regression: lines have no points and no width/height, so the old
-    // generator fell through to a radius-1 zone at the world origin.
+test('Workbench plugin keeps the midpoint and true outline of a line', () => {
+    // Regression: lines once fell through to a radius-1 zone at the world origin.
     const script = WorkbenchPluginGenerator.generate([LINE]);
-    const call = script.match(/CreateZoneTrigger\(api, layerId, "MSR_Wolf", ([-\d.]+), ([-\d.]+), "([\d.]+)"\)/);
-    assert.ok(call, 'expected the line zone to be emitted');
-    const [, x, z, radius] = call;
-    assert.equal(Number(x), 400, 'trigger should sit at the line midpoint X');
-    assert.equal(Number(z), 300, 'trigger should sit at the line midpoint Z');
-    assert.ok(Number(radius) > 100, `radius ${radius} must enclose the line, not be a placeholder`);
-    assert.match(script, /CreateZoneOutline\(api, layerId, "MSR_Wolf_outline"/, 'line must keep its true outline');
+    const [call] = importCalls(script);
+    assert.deepEqual([call.x, call.z, call.radius, call.closed], [400, 300, 500, false]);
+    assert.deepEqual(insertedPoints(script), [[0, 0], [800, 600]]);
 });
 
-test('Workbench plugin traces rectangle and polygon outlines through every corner', () => {
+test('Workbench plugin closes rectangle and polygon outlines through every corner', () => {
     const rect = WorkbenchPluginGenerator.generate([RECT]);
-    const outline = rect.match(/CreateZoneOutline\(api, layerId, "Blue_Base_outline", \{ (.+) \}\);/);
-    assert.ok(outline, 'rectangle should emit an outline');
-    const corners = [...outline[1].matchAll(/\{ ([-\d.]+), ([-\d.]+) \}/g)].map(m => [Number(m[1]), Number(m[2])]);
-    assert.equal(corners.length, 5, 'rectangle outline should close back on itself');
-    assert.deepEqual(corners[0], [100, 200]);
-    assert.deepEqual(corners[2], [500, 500]);
-
+    assert.equal(importCalls(rect)[0].closed, true);
+    assert.deepEqual(insertedPoints(rect), [[100, 200], [500, 200], [500, 500], [100, 500]]);
     const poly = WorkbenchPluginGenerator.generate([POLY]);
-    const polyOutline = poly.match(/CreateZoneOutline\(api, layerId, "Patrol_Sector_outline", \{ (.+) \}\);/);
-    assert.ok(polyOutline, 'polygon should emit an outline');
-    assert.equal([...polyOutline[1].matchAll(/\{ /g)].length, 3, 'all polygon points must survive');
+    assert.equal(importCalls(poly)[0].closed, true);
+    assert.equal(insertedPoints(poly).length, 3);
 });
 
 test('Workbench plugin sanitises zone names into valid Enforce identifiers', () => {
-    const script = WorkbenchPluginGenerator.generate([
-        { ...CIRCLE, name: 'Base "Alpha" / 1' },
-        { ...CIRCLE, name: '2nd Line' },
-        { ...CIRCLE, name: '   ' }
-    ]);
-    const names = [...script.matchAll(/CreateZoneTrigger\(api, layerId, "([^"]*)"/g)].map(m => m[1]);
-    for (const name of names) {
-        assert.match(name, /^[A-Za-z_]\w*$/, `${name} is not a valid Enforce identifier`);
-    }
-    assert.ok(names.includes('Base_Alpha_1'));
-    assert.ok(names.includes('Zone_2nd_Line'), 'a leading digit must be prefixed');
+    const names = importCalls(WorkbenchPluginGenerator.generate([
+        { ...CIRCLE, name: 'Base "Alpha" / 1' }, { ...CIRCLE, name: '2nd Line' }, { ...CIRCLE, name: '   ' }
+    ])).map(call => call.name);
+    assert.deepEqual(names, ['Base_Alpha_1', 'Zone_2nd_Line', 'Zone']);
 });
 
 test('Workbench plugin skips zones with no usable geometry instead of inventing them', () => {
-    const script = WorkbenchPluginGenerator.generate([
+    const calls = importCalls(WorkbenchPluginGenerator.generate([
         { name: 'Broken', shape: 'circle', cx: undefined, cy: undefined, radius: undefined },
         { name: 'Empty Poly', shape: 'polygon', points: [] },
         CIRCLE
-    ]);
-    // Count call sites only, not the helper's own definition.
-    const triggers = [...script.matchAll(/CreateZoneTrigger\(api,/g)].length;
-    assert.equal(triggers, 1, 'only the valid zone should be emitted');
-    assert.doesNotMatch(script, /"Broken"/);
+    ]));
+    assert.deepEqual(calls.map(call => call.name), ['Red_Base']);
+});
+
+test('re-import keys follow the zone, not its name, and the map, not the export', () => {
+    const generate = (zone, mapName) => WorkbenchPluginGenerator.generate([zone], { mapName });
+    const key = (zone, mapName) => importCalls(generate(zone, mapName))[0].key;
+    const zone = { ...CIRCLE, id: 'zone_1' };
+    assert.match(key(zone), /^[0-9a-f]{8}$/);
+    assert.equal(key(zone, 'a.png'), key({ ...zone, name: 'Renamed', cx: 5 }, 'a.png'));
+    assert.notEqual(key(zone), key({ ...zone, id: 'zone_2' }));
+    const mapKey = script => /MAP_KEY = "([0-9a-f]{8})"/.exec(script)[1];
+    assert.equal(mapKey(generate(zone, 'a.png')), mapKey(generate({ ...zone, id: 'zone_2' }, 'a.png')));
+    assert.notEqual(mapKey(generate(zone, 'a.png')), mapKey(generate(zone, 'b.png')));
+});
+
+test('shapes with many points are split so no function is too large to compile', () => {
+    const points = Array.from({ length: 950 }, (_, i) => ({ x: i, y: i * i }));
+    const zone = { ...POLY, points };
+    for (const script of [WorkbenchPluginGenerator.generate([zone]), enfusionScript([zone])]) {
+        assert.deepEqual(insertedPoints(script), points.map(p => [p.x, p.y]));
+        const perMethod = script.split(/protected void /).map(part => (part.match(/\.Insert\(Vector\(/g) || []).length);
+        assert.ok(Math.max(...perMethod) <= 200);
+    }
 });
 
 test('Workbench plugin is guarded for Workbench-only compilation and is empty-safe', () => {
@@ -160,13 +155,10 @@ test('Workbench plugin is guarded for Workbench-only compilation and is empty-sa
     assert.equal((script.match(/\{/g) || []).length, (script.match(/\}/g) || []).length);
 });
 
-test('Workbench export wraps every entity creation in a single undo action', () => {
-    const script = WorkbenchPluginGenerator.generate([CIRCLE, RECT]);
-    const begin = script.indexOf('BeginEntityAction');
-    const end = script.indexOf('EndEntityAction');
-    assert.ok(begin > -1 && end > begin, 'entity creation must sit inside one undo action');
-    const body = script.slice(begin, end);
-    assert.equal((body.match(/CreateZoneTrigger\(api/g) || []).length, 2);
+test('Workbench import and clean-up share one undo action', () => {
+    const run = /override void Run\(\)([\s\S]*?)\n\t\}\n/.exec(WorkbenchPluginGenerator.generate([CIRCLE, RECT]))[1];
+    const order = ['FindExisting();', 'BeginEntityAction', 'ImportZones();', 'RemoveStale();', 'EndEntityAction'].map(part => run.indexOf(part));
+    assert.ok(order.every((at, index) => at > (order[index - 1] ?? -1)), order.join());
 });
 
 test('EnfusionScript export declares every zone type it uses', () => {
@@ -198,11 +190,7 @@ test('EnfusionScript export tolerates a zone with no opacity and initialises its
 });
 
 test('EnfusionScript export declares the component class Workbench needs', () => {
-    const fs = require('node:fs');
-    const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'js/services/script-generator.js'), 'utf8');
-    const generator = require('node:vm').runInNewContext(`const window = {};${source};ScriptGenerator`);
-    const header = generator.getEnfusionHeader();
-
+    const header = ScriptGenerator.getEnfusionHeader();
     assert.match(header, /\[ComponentEditorProps\([^\n]+\)\]\s*class SCR_ZoneManagerComponentClass: SCR_BaseGameModeComponentClass/);
     assert.equal(header.match(/ComponentEditorProps/g).length, 1);
     assert.match(header, /array<ref ZoneDefinition> GetZones\(\)/);
@@ -222,22 +210,26 @@ test('EnfusionScript export names no member after an engine type', () => {
     const script = enfusionScript([CIRCLE, RECT, LINE, POLY]);
     const body = script.match(/class ZoneDefinition \{([\s\S]*?)void ZoneDefinition/)[1];
     const members = [...body.matchAll(/(\w+);/g)].map(match => match[1]);
-    assert.equal(members.length, 8);
+    assert.equal(members.length, 11);
     for (const member of members) {
         assert.match(member, /^m_/, `${member} can clash with an engine type such as Shape or Color`);
     }
-    for (const [, used] of script.matchAll(/\bzone\.(\w+)/g)) {
+    for (const [, used] of script.matchAll(/\bzone\.(m_\w+)/g)) {
         assert.ok(members.includes(used), `zone.${used} is not declared`);
     }
 });
 
-test('EnfusionScript export declares its zone variable once', () => {
-    // Enforce ignores { } when scoping locals, so one declaration per zone
-    // fails with "Multiple declaration of variable 'zone'".
-    const script = enfusionScript([CIRCLE, RECT, LINE, POLY]);
-    assert.equal((script.match(/ZoneDefinition zone\b/g) || []).length, 1);
-    assert.equal((script.match(/zone = new ZoneDefinition\(/g) || []).length, 4);
-    assert.doesNotMatch(enfusionScript([]), /ZoneDefinition zone\b/);
+test('EnfusionScript export declares no local twice in one function', () => {
+    // Enforce ignores { } when scoping locals, so a repeat fails with
+    // "Multiple declaration of variable".
+    for (const script of [enfusionScript([CIRCLE, RECT, LINE, POLY]), WorkbenchPluginGenerator.generate([CIRCLE, RECT, LINE, POLY])]) {
+        const bodies = script.split(/^(?:\t| {4})(?=\w[^=;\n]*\([^;\n]*\)\s*\{?$)/m);
+        assert.ok(bodies.length > 10);
+        for (const body of bodies) {
+            const locals = [...body.matchAll(/(?:^\s+|for(?:each)? \(|, )(?:int|float|bool|string|vector|array<[^>]+>|IEntity|IEntitySource|BaseContainer|ZoneDefinition) (\w+)(?= =|;| :|,)/gm)].map(m => m[1]);
+            assert.equal(new Set(locals).size, locals.length, `${locals} in ${body.slice(0, 80)}`);
+        }
+    }
 });
 
 test('EnfusionScript export survives backslashes, quotes and line breaks in names', () => {
@@ -249,5 +241,5 @@ test('EnfusionScript export survives backslashes, quotes and line breaks in name
     assert.ok(script.includes('ZoneDefinition("Back\\\\slash\\\\", '));
     assert.ok(script.includes('ZoneDefinition("Say \\"Hi\\"", '));
     assert.ok(script.includes('ZoneDefinition("Two Lines", '));
-    assert.match(script, /^ +\/\/ Two Lines$/m, 'a line break must not escape the comment');
+    assert.match(script, /^ +\/\/! Two Lines$/m, 'a line break must not escape the comment');
 });

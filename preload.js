@@ -59,6 +59,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     windowMaximize: () => ipcRenderer.invoke('window-maximize'),
     saveProjectFile: (content) => ipcRenderer.invoke('save-project-file', content),
     openDocumentation: () => ipcRenderer.invoke('open-documentation'),
+    getModFolder: () => ipcRenderer.invoke('mod-target-get'),
+    chooseModFolder: () => ipcRenderer.invoke('mod-target-choose'),
+    sendToMod: (payload) => ipcRenderer.invoke('mod-target-send', payload),
+    checkMod: () => ipcRenderer.invoke('mod-target-check'),
     windowClose: () => ipcRenderer.invoke('window-close'),
     windowIsMaximized: () => ipcRenderer.invoke('window-is-maximized')
 });
