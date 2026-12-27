@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Zones in game**: the EnfusionScript export now has `IsInside(position)`, `GetZoneAt(position)` and player enter and leave events. They use the shape you drew, not a circle around it. Lines have no area, so nothing is inside them.
+- **Send to Mod**: choose your mod folder once, then write both scripts into it from the Export window. ARMOZE asks before replacing a file it did not write or that you changed. An optional check compiles the mod in Workbench and shows pass or fail.
+- **Workbench plugin**: now available. Running it again updates its own entities and removes deleted zones instead of adding duplicates. Everything else in the world is left alone.
+
 ### Fixed
 - **Tabs**: clicking the open tab no longer reloads an old copy over your work, and closing a tab no longer writes its zones into another tab.
 - **Undo**: one step per edit. The first zone, deletes, style, label, visibility, rename, paste and layer order can all be undone and redone.
@@ -14,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Recovery**: a project loaded before its map is kept when the map opens. Work from the last session returns to its own map, and ARMOZE asks before adding it to a different one.
 - **Extractor**: the three bulk modes no longer wait for keyboard input. Search finds long paths, with either slash direction. Each texture converts to its own image.
 - **Calibration**: saved per map (file name and image size). Older size-only values are suggested, not applied.
+- **Large shapes**: freehand zones with many points no longer make the Workbench plugin too large to compile.
 - **Image export**: follows the layer order shown in the editor.
 - **Dropdowns**: the dropdown watcher no longer reacts to its own changes, which froze the editor at start on current Chromium.
 - **EnfusionScript export**: declares the matching component class and adds `GetZones()`. The file now compiles in Workbench: `ZoneDefinition` members use `m_` names (`m_sName`, `m_vCenter`, `m_aPoints`), several zones no longer redeclare one variable, and backslashes or line breaks in zone names are handled.

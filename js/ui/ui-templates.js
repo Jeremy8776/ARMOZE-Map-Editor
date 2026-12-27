@@ -336,11 +336,11 @@ const UITemplates = {
                 </div>
                 <div class="modal-body">
                     <div class="export-options">
-                        <label class="export-option"><input type="radio" name="exportFormat" value="enfusion" checked><div class="export-option-content"><span class="export-option-title">EnfusionScript (.c)</span><p>Direct copy-paste for Enfusion code blocks.</p></div></label>
+                        <label class="export-option"><input type="radio" name="exportFormat" value="enfusion" checked><div class="export-option-content"><span class="export-option-title">EnfusionScript (.c)</span><p>Game mode component with zone checks and player enter/leave events.</p></div></label>
                         <label class="export-option"><input type="radio" name="exportFormat" value="image"><div class="export-option-content"><span class="export-option-title">Image Overlay</span><p>Transparent overlay for Map Configs.</p></div></label>
                         <label class="export-option"><input type="radio" name="exportFormat" value="image_with_map"><div class="export-option-content"><span class="export-option-title">Map + Overlay</span><p>Full map image with zones drawn on top.</p></div></label>
                         <label class="export-option"><input type="radio" name="exportFormat" value="json"><div class="export-option-content"><span class="export-option-title">JSON Config</span><p>Portable state for sharing/re-editing.</p></div></label>
-                        <label class="export-option export-option-disabled"><input type="radio" name="exportFormat" value="workbench" disabled><div class="export-option-content"><span class="export-option-title">Workbench Plugin (.c) <span class="coming-soon-tag">Coming soon</span></span><p>Imports zones into the World Editor as trigger entities. In testing, not yet ready for production use.</p></div></label>
+                        <label class="export-option"><input type="radio" name="exportFormat" value="workbench"><div class="export-option-content"><span class="export-option-title">Workbench Plugin (.c)</span><p>Creates or updates trigger entities in the World Editor.</p></div></label>
                     </div>
 
                     <div class="export-settings-glass">
@@ -363,9 +363,20 @@ const UITemplates = {
                         </div>
                         <button class="btn btn-secondary btn-full" id="btnOpenCalibration"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/></svg> Calibrate Coordinate System</button>
                     </div>
+
+                    <div class="export-settings-glass" id="modExportSection" hidden>
+                        <h4>Send to Mod</h4>
+                        <div class="mod-folder-row">
+                            <span class="mod-folder-path" id="modFolderPath">No mod folder chosen</span>
+                            <button class="btn btn-secondary" id="btnChooseModFolder">Choose Folder</button>
+                        </div>
+                        <label class="mod-check-row"><input type="checkbox" id="modCompileCheck"> Check that the mod compiles in Workbench</label>
+                        <p class="modal-hint">Writes the script and the Workbench plugin into the mod's Scripts/Game and Scripts/WorkbenchGame folders.</p>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-reset" id="btnCancelExport">Cancel</button>
+                    <button class="btn btn-secondary" id="btnSendToMod" hidden>Send to Mod</button>
                     <button class="btn btn-primary" id="btnConfirmExport">Generate & Export</button>
                 </div>
             </div>

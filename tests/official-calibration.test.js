@@ -164,35 +164,3 @@ test('applyForLoadedMap is safe before a map has loaded', () => {
     service.setCatalog({ maps: [BELLEAU] });
     assert.equal(service.applyForLoadedMap('Belleau.png'), false);
 });
-
-test('Workbench export is gated as coming soon and never produces a file', () => {
-    const alerts = [];
-    let generated = false;
-    const handler = new ExportHandler(
-        {},
-        { getZones: () => { generated = true; return [{ name: 'Z', shape: 'circle', cx: 1, cy: 1, radius: 1 }]; } },
-        {},
-        null,
-        { showAlert: (msg, opts) => alerts.push({ msg, opts }) }
-    );
-
-    handler.export('workbench');
-    assert.equal(generated, false, 'no zone data should be read for a gated format');
-    assert.equal(alerts.length, 1);
-    assert.match(alerts[0].msg, /still in testing/i);
-    assert.equal(alerts[0].opts.title, 'Coming Soon');
-    assert.ok(ExportHandler.COMING_SOON_FORMATS.includes('workbench'));
-});
-
-test('other export formats are not affected by the coming-soon gate', () => {
-    let read = false;
-    const handler = new ExportHandler(
-        {},
-        { getZones: () => { read = true; return []; } },
-        {},
-        null,
-        { showAlert: () => {} }
-    );
-    handler.export('json');
-    assert.equal(read, true, 'JSON export must still run');
-});

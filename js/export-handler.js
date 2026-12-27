@@ -2,10 +2,6 @@
  * Export Handler - Orchestrates various export formats
  */
 class ExportHandler {
-    // Formats not yet ready for users. The UI disables them; this is the
-    // second gate so a saved setting or stale call can't reach them.
-    static get COMING_SOON_FORMATS() { return ['workbench']; }
-
     constructor(core, zoneManager, renderer, imageOverlayManager = null, notificationService = null, coordinateSystem = null) {
         this.core = core;
         this.zoneManager = zoneManager;
@@ -15,15 +11,21 @@ class ExportHandler {
         this.coordinateSystem = coordinateSystem;
     }
 
-    export(format, settings = {}) {
-        if (ExportHandler.COMING_SOON_FORMATS.includes(format)) {
-            this.notificationService?.showAlert(
-                'Workbench Plugin export is still in testing and will be enabled in a future release.',
-                { title: 'Coming Soon' }
-            );
-            return;
-        }
+    /** Settings from the export window and the open map. */
+    static readSettings(app) {
+        const { textureSuffix, resizePow2, baseName } = app.elements;
+        const tab = app.tabManager.getActiveTab();
+        return {
+            coordinateSystem: app.coordinateSystem.getSettings(),
+            textureSuffix: textureSuffix?.value || Constants.DEFAULT_TEXTURE_SUFFIX,
+            resizeToPow2: resizePow2?.checked ?? true,
+            baseName: baseName?.value || Constants.DEFAULT_EXPORT_FILENAME,
+            imageFormat: document.getElementById('imageFormat')?.value || 'png',
+            mapName: tab?.sourceName || tab?.name || ''
+        };
+    }
 
+    export(format, settings = {}) {
         const zones = this.zoneManager.getZones();
         const overlays = this.imageOverlayManager?.serializeOverlays?.() || [];
         const needsZoneGeometry = format === 'enfusion' || format === 'json' || format === 'workbench' || format === 'all';
@@ -36,19 +38,40 @@ class ExportHandler {
             return;
         }
 
-        if (settings.coordinateSystem) {
-            this.coordinateSystem?.setSettings(settings.coordinateSystem, { notify: false });
-        }
-        const transformedZones = zones.map(zone => this.transformZone(zone));
+        const transformedZones = this.prepareZones(zones, settings);
 
         switch (format) {
             case 'enfusion': this.exportEnfusion(transformedZones); break;
             case 'json': this.exportJSON(transformedZones); break;
             case 'image': this.exportImage(settings); break;
             case 'image_with_map': this.exportImage({ ...settings, includeMap: true, baseName: (settings.baseName || 'map_overlay') + '_full' }); break;
-            case 'workbench': this.exportWorkbenchPlugin(transformedZones); break;
+            case 'workbench': this.exportWorkbenchPlugin(transformedZones, settings.mapName); break;
             case 'all': this.exportAll(transformedZones, settings); break;
         }
+    }
+
+    /** Zones in world metres, bottom layer first so exported code knows which is on top. */
+    prepareZones(zones, settings = {}) {
+        if (settings.coordinateSystem) {
+            this.coordinateSystem?.setSettings(settings.coordinateSystem, { notify: false });
+        }
+        return [...zones]
+            .sort((a, b) => (a.layerOrder || 0) - (b.layerOrder || 0))
+            .map(zone => this.transformZone(zone));
+    }
+
+    /** Both scripts a mod needs, or null after telling the user there are no zones. */
+    buildModScripts(settings = {}) {
+        const zones = this.zoneManager.getZones();
+        if (zones.length === 0) {
+            this.notificationService?.showAlert('No zones to export!', { title: 'Nothing to Export' });
+            return null;
+        }
+        const prepared = this.prepareZones(zones, settings);
+        return {
+            game: this.buildEnfusionScript(prepared),
+            workbench: ScriptGenerator.generateWorkbenchPlugin(prepared, { mapName: settings.mapName })
+        };
     }
 
     transformZone(zone) {
@@ -59,8 +82,11 @@ class ExportHandler {
     }
 
     exportEnfusion(zones) {
-        const script = ScriptGenerator.generateEnfusionManager(zones, this.getEnfusionType, this.hexToInt, this.escapeString);
-        Utils.downloadFile(script, 'SCR_ZoneManagerComponent.c', 'text/plain');
+        Utils.downloadFile(this.buildEnfusionScript(zones), 'SCR_ZoneManagerComponent.c', 'text/plain');
+    }
+
+    buildEnfusionScript(zones) {
+        return ScriptGenerator.generateEnfusionManager(zones, this.getEnfusionType, this.hexToInt, this.escapeString);
     }
 
     exportJSON(zones) {
@@ -82,8 +108,8 @@ class ExportHandler {
         }
     }
 
-    exportWorkbenchPlugin(zones) {
-        const script = ScriptGenerator.generateWorkbenchPlugin(zones);
+    exportWorkbenchPlugin(zones, mapName) {
+        const script = ScriptGenerator.generateWorkbenchPlugin(zones, { mapName });
         Utils.downloadFile(script, 'ARMOZE_ImportZonesPlugin.c', 'text/plain');
     }
 

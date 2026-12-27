@@ -419,7 +419,7 @@
                                 <tr>
                                     <td>Enfusion script</td>
                                     <td>EnfusionScript (.c)</td>
-                                    <td>Direct code export for script-driven zone logic.</td>
+                                    <td>Game mode component with zone checks and player enter/leave events.</td>
                                 </tr>
                                 <tr>
                                     <td>Overlay image</td>
@@ -434,11 +434,14 @@
                                 <tr>
                                     <td>Workbench import</td>
                                     <td>Workbench Plugin (.c)</td>
-                                    <td>Plugin-style script generation for Workbench-side creation.</td>
+                                    <td>Creates or updates trigger entities in the World Editor.</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
+                    <p class="docs-copy">
+                        Send to Mod writes both scripts into your mod folder. It asks before replacing a file ARMOZE did not write, and can check that the mod compiles in Workbench.
+                    </p>
                     <p class="docs-copy">
                         The export modal uses Enfusion Workbench X/Z ground-plane coordinates, with a bottom-left world origin, metres-per-pixel scale, and two-point calibration. The same transform drives the live cursor, zone data, grid snapping, and geometry exports.
                     </p>

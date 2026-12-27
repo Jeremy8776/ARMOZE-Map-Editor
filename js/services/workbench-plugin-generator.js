@@ -13,6 +13,8 @@
  * - Zone coordinates arrive already transformed into Enfusion world metres by
  *   CoordinateSystemService: `x`/`cx` are world X, `y`/`cy` and point `.y` are
  *   world Z. Elevation is resolved at import time from the terrain.
+ * - The file works on re-import: see WorkbenchPluginTemplate for how it finds,
+ *   updates and removes only its own entities.
  * - Enfusion triggers are spheres (BaseGameTriggerEntity.SetSphereRadius), so
  *   only circles map exactly. Every other shape gets an enclosing-sphere
  *   trigger PLUS a PolylineShapeEntity tracing the true outline, and the
@@ -21,6 +23,7 @@
 class WorkbenchPluginGenerator {
     static get TRIGGER_CLASS() { return 'SCR_BaseTriggerEntity'; }
     static get OUTLINE_CLASS() { return 'PolylineShapeEntity'; }
+    static get POINTS_PER_METHOD() { return 200; }
 
     /**
      * @param {Array} zones  World-space zones (already coordinate-transformed).
@@ -29,86 +32,105 @@ class WorkbenchPluginGenerator {
      * @returns {string} Enforce source for an ARMOZE import plugin.
      */
     static generate(zones = [], options = {}) {
-        const triggerClass = options.triggerClass || this.TRIGGER_CLASS;
         const shapes = zones.map(zone => this.describeZone(zone)).filter(Boolean);
         const approximated = shapes.filter(shape => shape.approximate).length;
 
-        const lines = [];
-        lines.push('// =============================================================');
-        lines.push('// ARMOZE zone import plugin');
-        lines.push(`// Generated ${new Date().toISOString()}`);
-        lines.push(`// Zones: ${shapes.length}${approximated ? ` (${approximated} approximated as spheres, outlines included)` : ''}`);
-        lines.push('//');
-        lines.push('// Place this file in your mod under Scripts/WorkbenchGame/ and');
-        lines.push('// run it from the World Editor: Plugins > ARMOZE: Import Zones.');
-        lines.push('// Each zone becomes a trigger entity on the current entity layer.');
-        lines.push('// =============================================================');
-        lines.push('');
-        lines.push('#ifdef WORKBENCH');
-        lines.push('[WorkbenchPluginAttribute(');
-        lines.push('\tname: "ARMOZE: Import Zones",');
-        lines.push('\tdescription: "Recreate map-authored zones as trigger entities.",');
-        lines.push('\tshortcut: "Ctrl+Shift+I",');
-        lines.push('\twbModules: { "WorldEditor" },');
-        lines.push('\tawesomeFontCode: 0xF5EE)]');
-        lines.push('class ARMOZE_ImportZonesPlugin : WorkbenchPlugin');
-        lines.push('{');
-        lines.push(`\tprotected static const string TRIGGER_CLASS = "${this.escape(triggerClass)}";`);
-        lines.push(`\tprotected static const string OUTLINE_CLASS = "${this.OUTLINE_CLASS}";`);
-        lines.push('');
-        lines.push('\toverride void Run()');
-        lines.push('\t{');
-        lines.push('\t\tWorldEditor worldEditor = Workbench.GetModule(WorldEditor);');
-        lines.push('\t\tif (!worldEditor)');
-        lines.push('\t\t{');
-        lines.push('\t\t\tPrint("ARMOZE: open a world in the World Editor first.", LogLevel.ERROR);');
-        lines.push('\t\t\treturn;');
-        lines.push('\t\t}');
-        lines.push('');
-        lines.push('\t\tWorldEditorAPI api = worldEditor.GetApi();');
-        lines.push('\t\tif (!api || api.UndoOrRedoIsRestoring())');
-        lines.push('\t\t\treturn;');
-        lines.push('');
-        lines.push('\t\tint layerId = api.GetCurrentEntityLayerId();');
-        lines.push('\t\tint created = 0;');
-        lines.push('');
-        lines.push('\t\tapi.BeginEntityAction("ARMOZE zone import");');
-        lines.push('');
+        return `// =============================================================
+// ARMOZE zone import plugin
+// Generated ${new Date().toISOString()}
+// Zones: ${shapes.length}${approximated ? ` (${approximated} approximated as spheres, outlines included)` : ''}
+//
+// Place this file in your mod under Scripts/WorkbenchGame/ and
+// run it from the World Editor: Plugins > ARMOZE: Import Zones.
+// Each zone becomes a trigger entity on the current entity layer.
+// Run it again after a new export: its own entities are updated, zones
+// you deleted are removed, and everything else is left alone. Keep the
+// _ARMOZE_ part of the entity names, because that is how it finds them.
+// =============================================================
 
-        if (shapes.length === 0) {
-            lines.push('\t\t// No zones were present at export time.');
-        }
-        for (const shape of shapes) {
-            lines.push(...this.emitZone(shape));
-        }
+#ifdef WORKBENCH
+[WorkbenchPluginAttribute(
+	name: "ARMOZE: Import Zones",
+	description: "Create or update trigger entities for map-authored zones.",
+	shortcut: "Ctrl+Shift+I",
+	wbModules: { "WorldEditor" },
+	awesomeFontCode: 0xF5EE)]
+class ARMOZE_ImportZonesPlugin : WorkbenchPlugin
+{
+	protected static const string TRIGGER_CLASS = "${this.escape(options.triggerClass || this.TRIGGER_CLASS)}";
+	protected static const string OUTLINE_CLASS = "${this.OUTLINE_CLASS}";
+	protected static const string OUTLINE_SUFFIX = "_outline";
+	protected static const string NAME_MARK = "_ARMOZE_";
+	protected static const string MAP_KEY = "${this.hashKey(options.mapName || '')}";
 
-        lines.push('');
-        lines.push('\t\tapi.EndEntityAction("ARMOZE zone import");');
-        lines.push(`\t\tPrint("ARMOZE: imported " + created.ToString() + " of ${shapes.length} zone(s).", LogLevel.NORMAL);`);
-        lines.push('\t}');
-        lines.push('');
-        lines.push(...this.emitCreateTrigger());
-        lines.push('');
-        lines.push(...this.emitCreateOutline());
-        lines.push('}');
-        lines.push('#endif // WORKBENCH');
-        lines.push('');
+	protected WorldEditorAPI m_Api;
+	protected ref map<string, string> m_mExisting = new map<string, string>();
+	protected ref array<string> m_aOtherSceneKeys = {};
+	protected ref array<string> m_aImportedKeys = {};
+	protected int m_iCreated;
+	protected int m_iUpdated;
+	protected int m_iRemoved;
+	protected int m_iSkipped;
 
-        return lines.join('\n');
+	override void Run()
+	{
+		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
+		if (!worldEditor || !worldEditor.GetApi())
+		{
+			Print("ARMOZE: open a world in the World Editor first.", LogLevel.ERROR);
+			return;
+		}
+
+		m_Api = worldEditor.GetApi();
+		if (m_Api.UndoOrRedoIsRestoring())
+			return;
+		if (m_Api.IsPrefabEditMode() || m_Api.IsGameMode())
+		{
+			Print("ARMOZE: leave prefab edit or game mode before importing zones.", LogLevel.ERROR);
+			return;
+		}
+
+		m_mExisting.Clear();
+		m_aOtherSceneKeys.Clear();
+		m_aImportedKeys.Clear();
+		m_iCreated = 0;
+		m_iUpdated = 0;
+		m_iRemoved = 0;
+		m_iSkipped = 0;
+		FindExisting();
+
+		m_Api.BeginEntityAction("ARMOZE zone import");
+		ImportZones();
+		RemoveStale();
+		m_Api.EndEntityAction("ARMOZE zone import");
+
+		Print(string.Format("ARMOZE: %1 created, %2 updated, %3 removed, %4 skipped.", m_iCreated, m_iUpdated, m_iRemoved, m_iSkipped), LogLevel.NORMAL);
+	}
+
+	protected void ImportZones()
+	{
+${shapes.length ? shapes.map((shape, index) => `\t\tImportZone${index}();`).join('\n') : '\t\t// No zones were present at export time.'}
+	}
+${shapes.map((shape, index) => this.emitZone(shape, index)).join('')}
+${WorkbenchPluginTemplate.methods}
+}
+#endif // WORKBENCH
+`;
     }
 
     /**
-     * Normalize a zone into { name, x, z, radius, points[], approximate }.
+     * Normalize a zone into { name, key, x, z, radius, points[], approximate }.
      * Returns null when the zone carries no usable geometry, so a silent
      * placeholder at the world origin can never be emitted.
      */
     static describeZone(zone) {
         if (!zone) return null;
         const name = this.entityName(zone);
+        const key = this.hashKey(zone.id || `name:${zone.name}`);
         const comment = typeof zone.name === 'string' && zone.name.trim() ? zone.name.trim() : name;
 
         if (this.isFinitePair(zone.cx, zone.cy) && Number.isFinite(zone.radius)) {
-            return { name, comment, x: zone.cx, z: zone.cy, radius: Math.abs(zone.radius), points: null, approximate: false };
+            return { name, key, comment, x: zone.cx, z: zone.cy, radius: Math.abs(zone.radius), points: null, approximate: false };
         }
 
         const points = this.outlinePoints(zone);
@@ -125,7 +147,8 @@ class WorkbenchPluginGenerator {
             0.5
         );
 
-        return { name, comment, x, z, radius, points, approximate: true };
+        const closed = zone.shape !== 'line' && points.length > 2;
+        return { name, key, comment, x, z, radius, points, closed, approximate: true };
     }
 
     /** World-space outline for any non-circular shape, or null. */
@@ -148,90 +171,54 @@ class WorkbenchPluginGenerator {
                 { x: zone.x, z: zone.y },
                 { x: x2, z: zone.y },
                 { x: x2, z: z2 },
-                { x: zone.x, z: z2 },
-                { x: zone.x, z: zone.y }
+                { x: zone.x, z: z2 }
             ];
         }
 
         return null;
     }
 
-    static emitZone(shape) {
-        const lines = [];
-        lines.push(`\t\t// ${this.commentSafe(shape.comment)}${shape.approximate ? ' (sphere approximates the drawn outline)' : ''}`);
-        lines.push(`\t\tif (CreateZoneTrigger(api, layerId, "${this.escape(shape.name)}", ${this.num(shape.x)}, ${this.num(shape.z)}, "${this.num(shape.radius)}"))`);
-        lines.push('\t\t\tcreated++;');
-        if (shape.points) {
-            const args = shape.points.map(p => `{ ${this.num(p.x)}, ${this.num(p.z)} }`).join(', ');
-            lines.push(`\t\tCreateZoneOutline(api, layerId, "${this.escape(shape.name)}_outline", { ${args} });`);
+    /** One method per zone: Enforce limits the number of instructions in a function. */
+    static emitZone(shape, index) {
+        const method = `ImportZone${index}`;
+        const args = `"${this.escape(shape.name)}", "${shape.key}", ${this.num(shape.x)}, ${this.num(shape.z)}, ${this.num(shape.radius)}`;
+        const points = shape.points ? this.emitPoints(method, 'points', shape.points, '\t') : { body: '', methods: '' };
+        const outline = shape.points ? `, points, ${shape.closed}` : '';
+        return `
+	//! ${this.commentSafe(shape.comment)}${shape.approximate ? ' (sphere around the drawn outline)' : ''}
+	protected void ${method}()
+	{
+${shape.points ? '\t\tarray<vector> points = {};\n' : ''}${points.body}		ImportZone(${args}${outline});
+	}
+${points.methods}`;
+    }
+
+    /**
+     * Enforce lines that fill an array<vector>. A freehand shape can have more
+     * points than one function may hold, so later points go in extra methods.
+     * @returns {{body: string, methods: string}}
+     */
+    static emitPoints(prefix, target, points, indent) {
+        const insert = (name, list) => list
+            .map(p => `${indent}${indent}${name}.Insert(Vector(${this.num(p.x)}, 0, ${this.num(p.z)}));\n`).join('');
+        let body = insert(target, points.slice(0, this.POINTS_PER_METHOD));
+        let methods = '';
+        for (let start = this.POINTS_PER_METHOD, part = 1; start < points.length; start += this.POINTS_PER_METHOD, part++) {
+            const name = `${prefix}Points${part}`;
+            body += `${indent}${indent}${name}(${target});\n`;
+            methods += `\n${indent}protected void ${name}(notnull array<vector> points)\n${indent}{\n` +
+                `${insert('points', points.slice(start, start + this.POINTS_PER_METHOD))}${indent}}\n`;
         }
-        lines.push('');
-        return lines;
+        return { body, methods };
     }
 
-    static emitCreateTrigger() {
-        return [
-            '\t//! Create one sphere trigger on the terrain at world X/Z.',
-            '\tprotected bool CreateZoneTrigger(WorldEditorAPI api, int layerId, string name, float x, float z, string radius)',
-            '\t{',
-            '\t\tfloat y;',
-            '\t\tif (!api.TryGetTerrainSurfaceY(x, z, y))',
-            '\t\t{',
-            '\t\t\tPrint("ARMOZE: " + name + " lies outside the terrain, skipped.", LogLevel.WARNING);',
-            '\t\t\treturn false;',
-            '\t\t}',
-            '',
-            '\t\tIEntitySource entity = api.CreateEntity(TRIGGER_CLASS, name, layerId, null, Vector(x, y, z), vector.Zero);',
-            '\t\tif (!entity)',
-            '\t\t{',
-            '\t\t\tPrint("ARMOZE: could not create " + name + " (is " + TRIGGER_CLASS + " available?)", LogLevel.ERROR);',
-            '\t\t\treturn false;',
-            '\t\t}',
-            '',
-            '\t\tapi.SetVariableValue(entity, null, "SphereRadius", radius);',
-            '\t\tapi.SetVariableValue(entity, null, "DrawShape", "1");',
-            '\t\treturn true;',
-            '\t}'
-        ];
-    }
-
-    static emitCreateOutline() {
-        return [
-            '\t//! Trace the drawn zone outline so the approximation stays visible.',
-            '\tprotected void CreateZoneOutline(WorldEditorAPI api, int layerId, string name, notnull array<ref array<float>> points)',
-            '\t{',
-            '\t\tif (points.IsEmpty())',
-            '\t\t\treturn;',
-            '',
-            '\t\tarray<vector> worldPoints = {};',
-            '\t\tvector origin = vector.Zero;',
-            '\t\tforeach (array<float> point : points)',
-            '\t\t{',
-            '\t\t\tfloat y;',
-            '\t\t\tif (!api.TryGetTerrainSurfaceY(point[0], point[1], y))',
-            '\t\t\t\tcontinue;',
-            '',
-            '\t\t\tvector world = Vector(point[0], y, point[1]);',
-            '\t\t\tworldPoints.Insert(world);',
-            '\t\t\torigin = origin + world;',
-            '\t\t}',
-            '',
-            '\t\tif (worldPoints.Count() < 2)',
-            '\t\t\treturn;',
-            '',
-            '\t\torigin = origin / worldPoints.Count();',
-            '',
-            '\t\tIEntitySource outline = api.CreateEntity(OUTLINE_CLASS, name, layerId, null, origin, vector.Zero);',
-            '\t\tif (!outline)',
-            '\t\t\treturn;',
-            '',
-            '\t\tfor (int i = 0; i < worldPoints.Count(); i++)',
-            '\t\t{',
-            '\t\t\tapi.CreateObjectArrayVariableMember(outline, null, "Points", "ShapePoint", i);',
-            '\t\t\tapi.SetVariableValue(outline, { new ContainerIdPathEntry("Points", i) }, "Position", (worldPoints[i] - origin).ToString(false));',
-            '\t\t}',
-            '\t}'
-        ];
+    /** Stable 8 character key (FNV-1a) that is safe inside an entity name. */
+    static hashKey(value) {
+        let hash = 0x811c9dc5;
+        for (const char of new TextEncoder().encode(String(value))) {
+            hash = Math.imul(hash ^ char, 0x01000193) >>> 0;
+        }
+        return hash.toString(16).padStart(8, '0');
     }
 
     /** Enforce entity names: letters, digits and underscores only. */
