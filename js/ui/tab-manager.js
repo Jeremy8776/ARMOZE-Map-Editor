@@ -69,51 +69,68 @@ class TabManager {
      * @param {string} name - Tab name (usually filename)
      * @param {HTMLImageElement} image - The map image
      * @param {Array} zones - Optional array of zones to load
+     * @param {Array} overlays - Optional array of overlays to load
+     * @param {Object} options - coordinateSystem and dirty state of that content
      */
-    createTab(name, image, zones = [], overlays = []) {
+    createTab(name, image, zones = [], overlays = [], { coordinateSystem = null, dirty = false } = {}) {
+        const calibrated = !!coordinateSystem && !TabManager.isUncalibrated(coordinateSystem);
         const newTab = {
-            id: Date.now().toString(),
+            id: Utils.generateId('tab'),
             name: name,
+            // The map file. Renaming a tab must not change which map it is.
+            sourceName: name,
             image: image,
             zones: zones,
             overlays: overlays,
-            coordinateSystem: { scale: 1, originX: 0, originZ: 0 },
+            coordinateSystem: calibrated ? coordinateSystem : null,
+            calibrated,
             history: [],
             historyIndex: -1,
             view: null,
-            dirty: false
+            dirty
         };
 
         this.tabs.push(newTab);
         this.switchToTab(this.tabs.length - 1);
     }
 
+    static isUncalibrated(settings) {
+        return settings.scale === 1 && !settings.originX && !settings.originZ;
+    }
+
     /**
-     * Close a tab at the given index
+     * Close a tab at the given index, asking first if it has unsaved changes
      * @param {number} index - Tab index to close
      * @param {Event} e - Optional event object
      */
-    closeTab(index, e) {
+    async closeTab(index, e) {
         if (e) e.stopPropagation();
+        const tab = this.tabs[index];
+        if (!tab) return;
 
+        if (tab.dirty) {
+            const ok = await this.app.notificationService.showConfirm(
+                `"${tab.name}" has unsaved changes. If you close it, they will be lost.`,
+                { title: 'Close Without Saving?', confirmLabel: 'Close Tab', cancelLabel: 'Keep Editing', tone: 'danger' }
+            );
+            if (!ok) return;
+            // Tabs can move or close while the question is open.
+            index = this.tabs.indexOf(tab);
+            if (index === -1) return;
+        }
+
+        this.tabs.splice(index, 1);
         if (index === this.activeTabIndex) {
-            // If closing active tab, try to switch to previous or next
-            let newIndex = index - 1;
-            if (newIndex < 0 && this.tabs.length > 1) {
-                newIndex = index + 1;
-            }
-
-            this.tabs.splice(index, 1);
-
+            // No tab owns the editor content now. Without this, switchToTab
+            // would save the closed tab's zones into a neighbour.
+            this.activeTabIndex = -1;
             if (this.tabs.length === 0) {
-                this.activeTabIndex = -1;
                 if (this.tabBarElement) this.tabBarElement.innerHTML = '';
                 this.app.showUploadScreen();
             } else {
-                this.switchToTab(Math.max(0, Math.min(this.tabs.length - 1, index - 1)));
+                this.switchToTab(Math.max(0, index - 1));
             }
         } else {
-            this.tabs.splice(index, 1);
             if (index < this.activeTabIndex) {
                 this.activeTabIndex--;
             }
@@ -144,6 +161,7 @@ class TabManager {
         const tab = this.getActiveTab();
         if (!tab || tab.dirty === dirty) return;
         tab.dirty = dirty;
+        this.app.sessionRecovery?.recordActiveMap();
         this.renderTabs();
     }
 
@@ -158,10 +176,14 @@ class TabManager {
     switchToTab(index) {
         if (index < 0 || index >= this.tabs.length) return;
 
-        // Save current tab state if switching from another tab
-        if (this.activeTabIndex !== -1 && this.activeTabIndex !== index) {
-            this.saveCurrentTabState();
+        if (index === this.activeTabIndex) {
+            // The editor already holds this tab's live state, which is newer
+            // than the copy stored on the tab. Never reload over it.
+            this.showActiveTab();
+            return;
         }
+
+        if (this.activeTabIndex !== -1) this.saveCurrentTabState();
 
         this.activeTabIndex = index;
         const tab = this.tabs[index];
@@ -169,28 +191,23 @@ class TabManager {
         // 1. Load Map Image
         this.app.core.loadMap(tab.image);
         this.app.coordinateSystem.setSettings(tab.coordinateSystem || { scale: 1, originX: 0, originZ: 0 });
-        // Re-apply any calibration saved for this map's dimensions unless the
-        // tab carries its own explicit calibration. When nothing is saved, an
-        // official catalog calibration seeds the map so the user never has to
-        // calibrate a pre-baked map by hand.
-        if (!tab.coordinateSystem || tab.coordinateSystem.scale === 1) {
-            const restored = this.app.calibrationService?.restoreSavedCalibration();
-            if (!restored) {
-                this.app.officialCalibrationService?.applyForLoadedMap(tab.name);
-            }
-        }
-        this.app.elements.uploadPrompt.style.display = 'none';
-        this.app.elements.canvas.classList.add('visible');
+        if (!tab.calibrated) this.app.calibrationService?.calibrateLoadedMap(tab);
 
         // 2. Restore Zones
         this.app.zoneManager.zones = Utils.deepClone(tab.zones);
         this.app.zoneManager.selectedZoneId = null;
+        this.app.zoneManager.hoveredZoneId = null;
+        this.app.zoneManager.saveToStorage();
         this.app.imageOverlayManager.setOverlays(Utils.deepClone(tab.overlays || []), { persist: true, keepSelection: false });
         this.app.layerOrderService?.ensureLayerOrders({ persist: true });
         this.app.imageOverlayManager.selectOverlay(null, { render: false });
 
         // 3. Restore History
-        this.app.historyManager.setHistory(tab.history, tab.historyIndex);
+        if (tab.history.length) {
+            this.app.historyManager.setHistory(tab.history, tab.historyIndex);
+        } else {
+            this.app.historyManager.reset();
+        }
 
         // 4. Restore View
         if (tab.view) {
@@ -201,10 +218,19 @@ class TabManager {
         }
 
         // 5. Update UI
-        this.app.elements.mapInfo.textContent = `${tab.name} (${tab.image.width} x ${tab.image.height})`;
-        this.app.refreshWorldInfo?.();
+        this.showActiveTab();
         this.app.zoneListUI.updateZoneList();
         this.renderTabs();
+        this.app.sessionRecovery?.recordActiveMap();
+    }
+
+    /** Show the editor for the active tab, undoing the "new map" screen. */
+    showActiveTab() {
+        const tab = this.getActiveTab();
+        this.app.elements.uploadPrompt.style.display = 'none';
+        this.app.elements.canvas.classList.add('visible');
+        this.app.elements.mapInfo.textContent = `${tab.name} (${tab.image.width} x ${tab.image.height})`;
+        this.app.refreshWorldInfo?.();
         this.app.core.requestRender();
         this.app.updateUI();
     }
@@ -311,6 +337,7 @@ class TabManager {
         const titleSpan = tabEl.querySelector('.tab-title');
         if (!titleSpan) return;
         const original = this.tabs[index].name;
+        titleSpan.textContent = original; // without the unsaved marker
         titleSpan.contentEditable = 'true';
         titleSpan.focus();
         const range = document.createRange();
@@ -348,9 +375,7 @@ class TabManager {
      * @returns {string} Escaped text
      */
     escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return Utils.escapeHtml(text);
     }
 }
 

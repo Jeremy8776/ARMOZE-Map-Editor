@@ -661,7 +661,6 @@ class ZonePropertiesUI {
     deleteSelectedOverlay() {
         const overlay = this.getSelectedOverlay();
         if (!overlay) return;
-        this.app.historyManager.saveHistory();
         this.app.imageOverlayManager.deleteOverlay(overlay.id);
         this.hideFloatingControls();
         this.app.zoneListUI.updateZoneList();
@@ -673,7 +672,6 @@ class ZonePropertiesUI {
      */
     deleteSelectedZone() {
         if (!this.app.zoneManager.selectedZoneId) return;
-        this.app.historyManager.saveHistory();
         this.app.zoneManager.deleteZone(this.app.zoneManager.selectedZoneId);
         this.hideFloatingControls();
         this.app.zoneListUI.updateZoneList();

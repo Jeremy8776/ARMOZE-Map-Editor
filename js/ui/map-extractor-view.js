@@ -97,15 +97,6 @@ class MapExtractorView {
                             </button>
                         </div>
                     </div>
-                    <div class="setting-row">
-                        <label>Tools Directory</label>
-                        <div class="input-group">
-                            <input type="text" id="extractorToolsDir" placeholder="Path to project tools folder">
-                            <button class="btn-icon-only" data-browse="tools" aria-label="Browse">
-                                <i data-lucide="folder"></i>
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="property-group" style="margin-bottom: 0;">

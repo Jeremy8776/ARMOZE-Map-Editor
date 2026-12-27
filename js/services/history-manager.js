@@ -1,6 +1,10 @@
 /**
  * History Manager Module
  * Handles undo/redo functionality and history state management
+ *
+ * Contract: history[0] is the state before any edit (see reset), and every
+ * later entry is the state AFTER one finished edit. history[historyIndex] is
+ * therefore always what is on screen. Never save before making a change.
  */
 class HistoryManager {
     /**
@@ -45,16 +49,27 @@ class HistoryManager {
         this.historyIndex = historyIndex;
     }
 
+    /** Start a new history with the current state as its baseline. */
+    reset() {
+        this.history = [Utils.deepClone(this.getZones())];
+        this.historyIndex = 0;
+        this.notifyHistoryChanged();
+    }
+
     /**
-     * Save the current state to history
+     * Record the state after a finished edit.
+     * @returns {boolean} false when nothing changed since the last entry
      */
     saveHistory() {
+        const current = this.getZones();
+        if (this.historyIndex >= 0 && HistoryManager.isSameState(current, this.history[this.historyIndex])) {
+            return false;
+        }
+
         // Remove any redo states (states after current index)
         this.history = this.history.slice(0, this.historyIndex + 1);
 
-        // Save current state
-        const state = Utils.deepClone(this.getZones());
-        this.history.push(state);
+        this.history.push(Utils.deepClone(current));
 
         // Limit history size
         if (this.history.length > this.maxHistory) {
@@ -64,6 +79,20 @@ class HistoryManager {
         }
 
         this.notifyHistoryChanged();
+        return true;
+    }
+
+    /** Compares by value. A missing key and an undefined value are the same. */
+    static isSameState(a, b) {
+        if (Object.is(a, b)) return true;
+        if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+        if (Array.isArray(a) !== Array.isArray(b)) return false;
+        if (Array.isArray(a) && a.length !== b.length) return false;
+        const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+        for (const key of keys) {
+            if (!HistoryManager.isSameState(a[key], b[key])) return false;
+        }
+        return true;
     }
 
     /**

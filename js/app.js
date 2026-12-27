@@ -83,6 +83,8 @@ class ZoneEditorApp {
                 this.layerOrderService.ensureLayerOrders({ persist: true });
                 this.imageOverlayManager.selectOverlay(null, { render: false });
                 this.core.requestRender();
+                this.zoneManager.saveToStorage();
+                this.tabManager.markActiveTabDirty();
                 this.zoneListUI.updateZoneList();
                 this.zonePropertiesUI.showZoneProperties(null);
             }
@@ -94,6 +96,8 @@ class ZoneEditorApp {
         this.coordinateSystem = new CoordinateSystemService(this.core, () => this.refreshCoordinateUI());
         this.core.coordinateSystem = this.coordinateSystem;
         this.projectManager = new ProjectManager(this);
+        this.sessionRecovery = new SessionRecovery(this);
+        this.unsavedWorkGuard = new UnsavedWorkGuard(this);
         this.fileHandler = new FileHandler(this);
         this.exportHandler = new ExportHandler(this.core, this.zoneManager, this.renderer, this.imageOverlayManager, this.notificationService, this.coordinateSystem);
         this.calibrationService = new CalibrationService(this);
@@ -169,7 +173,8 @@ class ZoneEditorApp {
         this.setupCallbacks();
         this.fileHandler.setupDragAndDrop(this.elements.canvasContainer, this.elements.uploadPrompt);
         this.zoneListUI.updateZoneList();
-        this.updateUI();
+        this.historyManager.reset();
+        this.unsavedWorkGuard.init();
 
         // Check for map parameter in URL
         const urlParams = new URLSearchParams(window.location.search);
@@ -211,7 +216,16 @@ class ZoneEditorApp {
     }
 
     onMapLoaded(image, filename) {
-        this.tabManager.createTab(filename, image);
+        return this.sessionRecovery.openMap(filename, image);
+    }
+
+    /**
+     * Record a finished edit: one undo step, and the tab is unsaved. Call it
+     * after the change. Callbacks below cover create, update and delete, so
+     * only code that edits the lists directly needs to call this.
+     */
+    commitEdit() {
+        if (this.historyManager.saveHistory()) this.tabManager.markActiveTabDirty();
     }
 
     getEditorState() {
@@ -226,8 +240,7 @@ class ZoneEditorApp {
         this.core.onRender = () => this.render();
         this.zoneManager.onZoneCreated = (zone) => {
             this.layerOrderService.placeLayerOnTop('zone', zone.id, { render: false });
-            this.historyManager.saveHistory();
-            this.tabManager.markActiveTabDirty();
+            this.commitEdit();
             this.zoneListUI.updateZoneList();
             this.toolbarUI.setActiveTool('select');
             this.toolManager.setTool('select');
@@ -244,16 +257,17 @@ class ZoneEditorApp {
 
         this.zoneManager.onZoneUpdated = (zone, options = {}) => {
             this.zonePropertiesUI?.updateZoneDataReadout(zone);
-            this.tabManager.markActiveTabDirty();
 
             if (options.live) {
+                this.tabManager.markActiveTabDirty();
                 return;
             }
+            this.commitEdit();
 
             this.zoneListUI.updateZoneList();
         };
         this.zoneManager.onZoneDeleted = () => {
-            this.tabManager.markActiveTabDirty();
+            this.commitEdit();
             this.zoneListUI.updateZoneList();
             this.updateUI();
         };
@@ -263,7 +277,7 @@ class ZoneEditorApp {
             if (overlay) {
                 this.layerOrderService.placeLayerOnTop('overlay', overlay.id, { render: false });
             }
-            this.tabManager.markActiveTabDirty();
+            this.commitEdit();
             this.zoneListUI.updateZoneList();
             this.updateUI();
         };
@@ -277,27 +291,23 @@ class ZoneEditorApp {
             this.zoneListUI.updateZoneListSelection();
         };
         this.imageOverlayManager.onOverlayUpdated = (overlay, options = {}) => {
-            this.tabManager.markActiveTabDirty();
             if (options.live) {
+                this.tabManager.markActiveTabDirty();
                 this.zoneListUI.syncOverlayTintControls?.(overlay);
             } else {
+                this.commitEdit();
                 this.zoneListUI.updateZoneList();
-            }
-            if (!options.live) {
                 this.updateUI();
             }
         };
         this.imageOverlayManager.onOverlayDeleted = () => {
-            this.tabManager.markActiveTabDirty();
+            this.commitEdit();
             this.zoneListUI.updateZoneList();
             this.updateUI();
         };
 
         if (this.toolManager.tools.select) {
-            this.toolManager.tools.select.onDragComplete = () => {
-                this.historyManager.saveHistory();
-                this.tabManager.markActiveTabDirty();
-            };
+            this.toolManager.tools.select.onDragComplete = () => this.commitEdit();
         }
 
         this.elements.canvas.addEventListener('contextmenu', (e) => {
@@ -404,8 +414,9 @@ class ZoneEditorApp {
     }
 
     openDocumentation() {
-        const docsUrl = new URL('docs.html', window.location.href).toString();
-        window.location.href = docsUrl;
+        // A separate window: leaving this page would lose every open tab.
+        if (window.electronAPI?.openDocumentation) window.electronAPI.openDocumentation();
+        else window.open('docs.html', '_blank', 'noopener');
     }
 
     showExportModal() {
@@ -420,6 +431,7 @@ class ZoneEditorApp {
         this.elements.originX.value = settings.originX;
         this.elements.originZ.value = settings.originZ;
         this.refreshWorldInfo();
+        this.sessionRecovery.recordActiveMap();
         const zone = this.zoneManager.getSelectedZone();
         if (zone) this.zonePropertiesUI?.updateZoneDataReadout(zone);
         this.core.requestRender();
@@ -441,11 +453,17 @@ class ZoneEditorApp {
 
     applyCoordinateInputs() {
         try {
+            const before = JSON.stringify(this.coordinateSystem.getSettings());
             this.coordinateSystem.setSettings({
                 scale: parseFloat(this.elements.mapScale.value),
                 originX: parseFloat(this.elements.originX.value),
                 originZ: parseFloat(this.elements.originZ.value)
             });
+            const tab = this.tabManager.getActiveTab();
+            if (tab && before !== JSON.stringify(this.coordinateSystem.getSettings())) {
+                tab.calibrated = true;
+                this.tabManager.markActiveTabDirty();
+            }
             return true;
         } catch (err) {
             this.notificationService?.showAlert(err.message, { title: 'Coordinate Error', tone: 'danger' });
@@ -478,7 +496,6 @@ class ZoneEditorApp {
     duplicateSelectedZone() {
         const zone = this.zoneManager.getSelectedZone();
         if (!zone) return;
-        this.historyManager.saveHistory();
         const newZoneData = Utils.deepClone(zone);
         Utils.offsetZone(newZoneData, 20);
         delete newZoneData.id;
@@ -491,7 +508,6 @@ class ZoneEditorApp {
         const overlay = this.imageOverlayManager.getSelectedOverlay();
         if (!overlay) return;
 
-        this.historyManager.saveHistory();
         const clone = {
             ...this.imageOverlayManager.serializeOverlay(overlay),
             id: Utils.generateId('overlay'),
@@ -508,6 +524,7 @@ class ZoneEditorApp {
         this.layerOrderService.placeLayerOnTop('overlay', normalizedClone.id, { render: false });
         this.imageOverlayManager.selectOverlay(normalizedClone.id, { render: false });
         this.imageOverlayManager.saveToStorage();
+        this.commitEdit();
         this.zoneListUI.updateZoneList();
         this.requestRender();
         this.updateUI();

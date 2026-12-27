@@ -1,6 +1,51 @@
 # MapSave PAK Extractor Library
 # Function library for PAK extraction and texture conversion.
 
+function Get-PakEntryPaths {
+    # Returns every full internal path in a PAK, with forward slashes.
+    # The console listing shortens paths to 80 columns, so read the saved JSON
+    # report instead. PakInspector writes it to the current directory, named
+    # after the PAK, and many PAKs share a name: each call gets its own folder.
+    param(
+        [object]$Pak,
+        [string]$PakInspectorPath
+    )
+    $reportDir = Join-Path ([System.IO.Path]::GetTempPath()) ("armoze_inspect_" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $reportDir | Out-Null
+    try {
+        Push-Location -LiteralPath $reportDir
+        try { & $PakInspectorPath inspect $Pak.FullName -s -q 2>&1 | Out-Null } finally { Pop-Location }
+        $report = Get-ChildItem -LiteralPath $reportDir -Filter "*.json" | Select-Object -First 1
+        if (-not $report) { return @() }
+        # A regex, not ConvertFrom-Json: game PAKs list so many files that
+        # Windows PowerShell's JSON parser is slow and has a size limit.
+        $json = [System.IO.File]::ReadAllText($report.FullName)
+        $paths = foreach ($m in [regex]::Matches($json, '"path":\s*"((?:[^"\\]|\\.)*)"')) {
+            [regex]::Unescape($m.Groups[1].Value).Replace("\", "/")
+        }
+        return @($paths)
+    } finally {
+        Remove-Item -LiteralPath $reportDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Find-PakEntry {
+    # Finds the first PAK that holds exactly this path, ignoring case and
+    # slash direction. Returns the path as the PAK spells it.
+    param(
+        [array]$PakFiles,
+        [string]$ResourcePath,
+        [string]$PakInspectorPath
+    )
+    $wanted = $ResourcePath.Trim().Replace("\", "/").TrimStart("/")
+    foreach ($pak in $PakFiles) {
+        foreach ($entry in (Get-PakEntryPaths -Pak $pak -PakInspectorPath $PakInspectorPath)) {
+            if ($entry -ieq $wanted) { return [pscustomobject]@{ Pak = $pak; Path = $entry } }
+        }
+    }
+    return $null
+}
+
 function Expand-PakFile {
     # Extracts a single file from a PAK using PakInspector's filtered extraction.
     param(
@@ -74,23 +119,22 @@ function Convert-EddsToImage {
     )
     if ($PreferredFormat -eq "raw") { return $EddsFilePath }
     
-    $dir = [System.IO.Path]::GetDirectoryName($EddsFilePath)
+    # Convert in a folder of its own. Searching the shared folder returned the
+    # first image found there, which belonged to a different texture.
     $name = [System.IO.Path]::GetFileName($EddsFilePath)
-    
-    Push-Location $dir
-    & $Edds2ImagePath $name 2>&1 | Out-Null
-    Pop-Location
-    
-    $targetExt = ".$PreferredFormat"
-    $match = Get-ChildItem $dir -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq $targetExt } | Select-Object -First 1
+    $workDir = Join-Path ([System.IO.Path]::GetDirectoryName($EddsFilePath)) ("_convert_" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $workDir | Out-Null
+    $workFile = Join-Path $workDir $name
+    Copy-Item -LiteralPath $EddsFilePath -Destination $workFile
+
+    Push-Location -LiteralPath $workDir
+    try { & $Edds2ImagePath $name 2>&1 | Out-Null } finally { Pop-Location }
+    Remove-Item -LiteralPath $workFile -Force -ErrorAction SilentlyContinue
+
+    $images = @(Get-ChildItem -LiteralPath $workDir -Recurse -File | Where-Object { $_.Extension -match "\.(png|tif|dds|tga|jpg)$" })
+    $match = $images | Where-Object { $_.Extension -eq ".$PreferredFormat" } | Select-Object -First 1
+    if (-not $match) { $match = $images | Select-Object -First 1 }
     if ($match) { return $match.FullName }
-    
-    $fallback = Get-ChildItem $dir -Recurse -ErrorAction SilentlyContinue | Where-Object {
-        $_.Extension -match "\.(png|tif|dds|tga|jpg)$"
-    } | Select-Object -First 1
-    if ($fallback) {
-        return $fallback.FullName
-    }
     return $null
 }
 
@@ -123,7 +167,8 @@ function Invoke-ExtractedFileProcess {
         $finalTargetDir = Join-Path $OutputDir $dirName
         New-Item -ItemType Directory -Force -Path $finalTargetDir | Out-Null
         
-        Get-ChildItem $FilePath -Recurse -File | ForEach-Object {
+        # List first: converting adds files to the folder being walked.
+        @(Get-ChildItem $FilePath -Recurse -File) | ForEach-Object {
             $childBase = [System.IO.Path]::GetFileNameWithoutExtension($_.FullName)
             if ($_.Extension.ToLower() -eq ".edds") {
                 $img = Convert-EddsToImage -EddsFilePath $_.FullName -Edds2ImagePath $Edds2ImagePath -PreferredFormat $EddsFormat
@@ -249,4 +294,4 @@ function Invoke-BulkExtractCore {
     return 0
 }
 
-Export-ModuleMember -Function Expand-PakFile, Expand-FullPak, Get-EddsFormatChoice, Convert-EddsToImage, Save-ToOutput, Invoke-ExtractedFileProcess, Invoke-SearchMode, Invoke-BulkExtractCore
+Export-ModuleMember -Function Get-PakEntryPaths, Find-PakEntry, Expand-PakFile, Expand-FullPak, Get-EddsFormatChoice, Convert-EddsToImage, Save-ToOutput, Invoke-ExtractedFileProcess, Invoke-SearchMode, Invoke-BulkExtractCore

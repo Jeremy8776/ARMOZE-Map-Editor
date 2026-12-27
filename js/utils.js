@@ -118,6 +118,12 @@ const Utils = {
         });
     },
 
+    /** Escape text for HTML, including quotes so it is safe in attributes. */
+    escapeHtml(text) {
+        const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return String(text ?? '').replace(/[&<>"']/g, char => entities[char]);
+    },
+
     /**
      * Convert hex color to RGBA
      */

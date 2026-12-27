@@ -18,7 +18,7 @@ The editor uses the same ground-plane convention as Enfusion Workbench:
 - `Y` is elevation and is exported as `0` for 2D zones
 - World Origin (`X`, `Z`) is the bottom-left map coordinate
 - Map Scale is measured in metres per pixel
-- Map Calibration accepts the terrain's world size in metres; it is saved per map dimensions and restored automatically the next time the same map loads
+- Map Calibration accepts the terrain's world size in metres; it is saved for each map (file name and image size) and restored automatically the next time the same map loads
 
 The live cursor readout, selected-zone data, snapping grid, EnfusionScript export, JSON export, and Workbench export all use the same calibrated transform. The Reforger grid automatically shows and snaps to 1 km squares when zoomed out, then switches to 100 m squares when zoomed in; 1 km lines remain emphasized at the detailed level.
 

@@ -1,10 +1,11 @@
-const { app, BrowserWindow, ipcMain, dialog, clipboard, shell, net } = require('electron');
+const { app, ipcMain, dialog, clipboard, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
-const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 const packageMetadata = require('./package.json');
-const { getBundledToolsDir } = require('./extractor-runtime');
+const { registerExtractorIpc } = require('./extractor-ipc');
+const { createEditorWindow, getEditorWindow, registerWindowIpc, hardenWebContents } = require('./editor-window');
+const { registerFileIpc } = require('./file-ipc');
 const { createAppLogger, installConsoleCapture } = require('./app-logger');
 const { registerDesktopIntegrations } = require('./desktop-integrations');
 
@@ -34,49 +35,18 @@ ipcMain.handle('open-logs-folder', () => {
     shell.openPath(logger.getDirectory());
 });
 
-function createWindow() {
-    const mainWindow = new BrowserWindow({
-        width: 1366,
-        height: 900,
-        minWidth: 1024,
-        minHeight: 768,
-        icon: path.join(__dirname, 'logo-icon.png'),
-        autoHideMenuBar: true,
-        backgroundColor: '#080a0d',
-        title: 'ARMOZE',
-        frame: false,
-        webPreferences: {
-            preload: path.join(__dirname, 'preload.js'),
-            contextIsolation: true,
-            nodeIntegration: false,
-        }
-    });
-
-    mainWindow.on('maximize', () => {
-        mainWindow.webContents.send('window-state', 'maximized');
-    });
-
-    mainWindow.on('unmaximize', () => {
-        mainWindow.webContents.send('window-state', 'restored');
-    });
-
-    mainWindow.once('ready-to-show', () => {
-        mainWindow.maximize();
-    });
-
-    mainWindow.loadFile(path.join(__dirname, 'index.html'));
-
-    // Optional: Open DevTools
-    // mainWindow.webContents.openDevTools();
-}
+hardenWebContents({ app, shell, getGitHubRepositoryPath });
+registerWindowIpc({ ipcMain });
+registerFileIpc({ ipcMain, dialog, shell });
+registerExtractorIpc({ app, ipcMain, logger, appDir: __dirname });
 
 app.whenReady().then(() => {
     app.setAppUserModelId('com.armoze.editor');
     logger.info('main', 'Application starting', { version: packageMetadata.version, electron: process.versions.electron });
-    createWindow();
+    createEditorWindow();
 
     app.on('activate', function () {
-        if (BrowserWindow.getAllWindows().length === 0) createWindow();
+        if (!getEditorWindow()) createEditorWindow();
     });
 });
 
@@ -84,11 +54,6 @@ app.on('window-all-closed', function () {
     if (process.platform !== 'darwin') app.quit();
 });
 
-// Store active extractor process to stream output
-let activeExtractorChild = null;
-
-const EXTRACTOR_ACTIONS = new Set(['Search', 'BulkAll', 'BulkTextures', 'BulkExtension']);
-const EXTRACTOR_FORMATS = new Set(['png', 'tif', 'tga', 'dds', 'raw']);
 const MAP_ASSET_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.dds', '.svg']);
 const MAP_ASSET_MIME_EXTENSIONS = {
     'image/png': '.png',
@@ -233,195 +198,6 @@ function parseImageDataUrl(dataUrl) {
     };
 }
 
-async function validateExtractorDirectory(candidatePath, label, { mustExist = true } = {}) {
-    if (!candidatePath) {
-        return;
-    }
-
-    if (!path.isAbsolute(candidatePath)) {
-        throw new Error(`${label} must be an absolute path.`);
-    }
-
-    const normalized = path.normalize(candidatePath);
-    if (normalized.includes('\0')) {
-        throw new Error(`${label} contains invalid characters.`);
-    }
-
-    if (mustExist) {
-        const stat = await fs.stat(normalized).catch(() => null);
-        if (!stat?.isDirectory()) {
-            throw new Error(`${label} does not exist.`);
-        }
-    }
-}
-
-function buildExtractorSpawnOptions(options = {}) {
-    const action = normalizeOptionalString(options.action, 32) || 'Search';
-    const format = normalizeOptionalString(options.format, 16) || 'png';
-    const searchTerm = normalizeOptionalString(options.searchTerm, 512);
-    const filterExtension = normalizeOptionalString(options.filterExtension, 32);
-    const scanDir = normalizeOptionalString(options.scanDir);
-    const outputDir = normalizeOptionalString(options.outputDir);
-    const configuredToolsDir = normalizeOptionalString(options.toolsDir);
-    const gameDir = normalizeOptionalString(options.gameDir);
-
-    if (!EXTRACTOR_ACTIONS.has(action)) {
-        throw new Error(`Unsupported extractor action: ${action}`);
-    }
-
-    if (!EXTRACTOR_FORMATS.has(format)) {
-        throw new Error(`Unsupported extractor format: ${format}`);
-    }
-
-    if (action === 'Search' && !searchTerm) {
-        throw new Error('A search term is required.');
-    }
-
-    if (action === 'BulkExtension' && !filterExtension) {
-        throw new Error('A filter extension is required.');
-    }
-
-    const bundledToolsDir = getBundledToolsDir({
-        isPackaged: app.isPackaged,
-        resourcesPath: process.resourcesPath,
-        appDir: __dirname
-    });
-    let toolsDir = bundledToolsDir;
-    if (configuredToolsDir) {
-        // Absolute path must exist; relative paths resolve against the app
-        // directory so legacy 'tools' style values keep working.
-        if (path.isAbsolute(configuredToolsDir)) {
-            toolsDir = path.normalize(configuredToolsDir);
-        } else {
-            toolsDir = path.resolve(__dirname, configuredToolsDir);
-        }
-    }
-    const scriptPath = path.join(bundledToolsDir, 'ExtractTexture.ps1');
-
-    const args = [
-        '-ExecutionPolicy', 'Bypass',
-        '-File', scriptPath,
-        '-Action', action,
-        '-Format', format,
-        '-ToolsDir', toolsDir,
-        '-OpenFolder', '0'
-    ];
-
-    if (searchTerm) {
-        args.push('-ResourcePath', searchTerm);
-    }
-    if (scanDir) {
-        args.push('-ScanDir', scanDir);
-    }
-    if (outputDir) {
-        args.push('-OutputDir', outputDir);
-    }
-    if (gameDir) {
-        args.push('-GameDir', gameDir);
-    }
-    if (filterExtension) {
-        args.push('-FilterExtension', filterExtension);
-    }
-
-    return {
-        command: 'powershell.exe',
-        args
-    };
-}
-
-// IPC handler for the bundled extractor workflow
-ipcMain.handle('execute-extractor', async (event, options) => {
-    logger.info('extractor', 'Extraction requested', {
-        action: options?.action,
-        format: options?.format,
-        searchTerm: options?.searchTerm,
-        filterExtension: options?.filterExtension,
-        scanDir: options?.scanDir,
-        outputDir: options?.outputDir,
-        gameDir: options?.gameDir
-    });
-    return new Promise((resolve, reject) => {
-        Promise.all([
-            validateExtractorDirectory(options?.scanDir, 'Scan directory'),
-            validateExtractorDirectory(options?.gameDir, 'Game directory'),
-            validateExtractorDirectory(options?.outputDir, 'Output directory', { mustExist: false })
-        ]).then(() => {
-        if (activeExtractorChild) {
-            try { activeExtractorChild.kill(); } catch (e) {
-                logger.warn('extractor', 'Failed to terminate previous extractor process', e);
-            }
-        }
-
-        let spawnOptions;
-        try {
-            spawnOptions = buildExtractorSpawnOptions(options);
-        } catch (err) {
-            logger.error('extractor', 'Rejected extractor options', err);
-            reject(err);
-            return;
-        }
-
-        logger.debug('extractor', 'Spawning extractor process', { command: spawnOptions.command });
-
-        const child = spawn(spawnOptions.command, spawnOptions.args, {
-            windowsHide: true,
-            env: { ...process.env, FORCE_COLOR: '1' }
-        });
-
-        activeExtractorChild = child;
-        let stdout = '';
-        let stderr = '';
-
-        child.stdout.on('data', (data) => {
-            const str = data.toString();
-            stdout += str;
-            event.sender.send('command-output', { type: 'stdout', data: str });
-        });
-
-        child.stderr.on('data', (data) => {
-            const str = data.toString();
-            stderr += str;
-            event.sender.send('command-output', { type: 'stderr', data: str });
-        });
-
-        child.on('close', (code) => {
-            activeExtractorChild = null;
-            if (code === 0) {
-                logger.info('extractor', 'Extractor process exited', { code, stdoutBytes: stdout.length, stderrBytes: stderr.length });
-                if (stderr) {
-                    logger.debug('extractor', 'Extractor succeeded with stderr output', { stderr: stderr.slice(-4000) });
-                }
-                resolve({ stdout, stderr });
-            } else {
-                logger.error('extractor', 'Extractor process failed', {
-                    code,
-                    hexCode: code !== null ? `0x${(code >>> 0).toString(16)}` : null,
-                    command: spawnOptions.command,
-                    stderr: stderr.slice(-4000),
-                    stdoutTail: stdout.slice(-2000)
-                });
-                reject(new Error(`Exit code ${code}`));
-            }
-        });
-
-        child.on('error', (err) => {
-            activeExtractorChild = null;
-            logger.error('extractor', 'Extractor process error', err);
-            reject(err);
-        });
-        }).catch(reject);
-    });
-});
-
-// IPC Handlers for window controls (fallback if native overlay fails)
-ipcMain.handle('window-minimize', () => { BrowserWindow.getFocusedWindow()?.minimize(); });
-ipcMain.handle('window-maximize', () => {
-    const win = BrowserWindow.getFocusedWindow();
-    if (win?.isMaximized()) win.unmaximize(); else win?.maximize();
-});
-ipcMain.handle('window-close', () => { BrowserWindow.getFocusedWindow()?.close(); });
-ipcMain.handle('window-is-maximized', () => BrowserWindow.getFocusedWindow()?.isMaximized() ?? false);
-
 // IPC Handler for folder selection
 ipcMain.handle('select-folder', async () => {
     const result = await dialog.showOpenDialog({
@@ -442,10 +218,6 @@ ipcMain.handle('get-downloads-path', () => {
 ipcMain.handle('write-clipboard', (event, text) => {
     clipboard.writeText(text);
     return true;
-});
-
-ipcMain.handle('open-path', async (event, pathStr) => {
-    await shell.openPath(pathStr);
 });
 
 async function readMapsFromDir(dir) {
@@ -565,6 +337,10 @@ ipcMain.handle('download-catalog-map', async (event, payload) => {
     }
 
     await ensureUserMapsDir();
+    // A plain file name only: the value comes from the renderer.
+    if (path.basename(file) !== file || /[<>:"|?*\x00-\x1f]/.test(file) || !MAP_ASSET_EXTENSIONS.has(path.extname(file).toLowerCase())) {
+        throw new Error('Invalid map file name.');
+    }
     const destPath = path.join(getUserMapsDir(), file);
     const tmpPath = `${destPath}.part`;
 
@@ -688,7 +464,7 @@ ipcMain.handle('save-map-asset-data-url', async (event, payload) => {
 
 registerDesktopIntegrations({
     app,
-    BrowserWindow,
+    getEditorWindow,
     ipcMain,
     shell,
     net,

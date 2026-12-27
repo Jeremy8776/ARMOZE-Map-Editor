@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>ARMOZE - Advanced Map Overlay Zone Editor</title>
@@ -18,9 +19,7 @@
     <link rel="icon" type="image/svg+xml" href="logo-icon.svg">
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/fonts.css">
 
     <!-- Styles -->
     <link rel="stylesheet" href="css/base.css">
@@ -160,20 +159,14 @@
     <div id="ui-modals"></div>
 
     <!-- Scripts -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://unpkg.com/utif@3.1.0/UTIF.js"></script>
+    <script src="js/vendor/lucide.min.js"></script>
+    <script src="js/vendor/UTIF.js"></script>
     <script src="js/ui/ui-templates.js"></script>
-    <script>
-        // Inject Templates
-        const modalContainer = document.getElementById('ui-modals');
-        modalContainer.innerHTML = UITemplates.FLOATING_CONTROLS + 
-                                 UITemplates.EXPORT_MODAL + 
-                                 UITemplates.CALIBRATION_MODAL +
-                                 UITemplates.GRID_SETTINGS_MODAL;
-    </script>
+    <script src="js/ui/mount-templates.js"></script>
 
     <script src="js/constants.js"></script>
     <script src="js/utils.js"></script>
+    <script src="js/services/project-sanitizer.js"></script>
     <script src="js/core/canvas-core.js"></script>
     <script src="js/core/event-handler.js"></script>
     <script src="js/zones/zone-manager.js"></script>
@@ -203,6 +196,8 @@
     <script src="js/services/grid-settings-service.js"></script>
     <script src="js/services/official-calibration-service.js"></script>
     <script src="js/services/file-handler.js"></script>
+    <script src="js/services/session-recovery.js"></script>
+    <script src="js/services/unsaved-work-guard.js"></script>
     <script src="js/services/hotkey-manager.js"></script>
     <script src="js/services/notification-service.js"></script>
     <script src="js/services/workbench-plugin-generator.js"></script>
@@ -233,6 +228,5 @@
     <script src="js/export-handler.js"></script>
     <script src="js/context-menu.js"></script>
     <script src="js/app.js"></script>
-    <script>document.addEventListener('DOMContentLoaded', () => { window.LucideIconUtils?.hydrate(document); });</script>
 </body>
 </html>

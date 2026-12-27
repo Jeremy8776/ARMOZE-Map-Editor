@@ -191,8 +191,63 @@ test('EnfusionScript export tolerates a zone with no opacity and initialises its
     const script = ScriptGenerator.generateEnfusionManager(
         [{ ...CIRCLE, opacity: undefined }], handler.getEnfusionType, handler.hexToInt, handler.escapeString
     );
-    assert.match(script, /zone\.Opacity = 1\.00;/);
+    assert.match(script, /zone\.m_fOpacity = 1\.00;/);
     assert.match(script, /override void OnPostInit\(IEntity owner\)/, 'InitZones must actually be called');
     assert.match(script, /InitZones\(\);/);
     assert.equal((script.match(/\{/g) || []).length, (script.match(/\}/g) || []).length);
+});
+
+test('EnfusionScript export declares the component class Workbench needs', () => {
+    const fs = require('node:fs');
+    const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'js/services/script-generator.js'), 'utf8');
+    const generator = require('node:vm').runInNewContext(`const window = {};${source};ScriptGenerator`);
+    const header = generator.getEnfusionHeader();
+
+    assert.match(header, /\[ComponentEditorProps\([^\n]+\)\]\s*class SCR_ZoneManagerComponentClass: SCR_BaseGameModeComponentClass/);
+    assert.equal(header.match(/ComponentEditorProps/g).length, 1);
+    assert.match(header, /array<ref ZoneDefinition> GetZones\(\)/);
+});
+
+// The next three were found by compiling real exports in Workbench 1.9.0.42.
+// Enforce rules that differ from C-like expectations are easy to break again.
+
+function enfusionScript(zones) {
+    const handler = new ExportHandler(null, null, null);
+    return ScriptGenerator.generateEnfusionManager(
+        zones, handler.getEnfusionType, handler.hexToInt, handler.escapeString
+    );
+}
+
+test('EnfusionScript export names no member after an engine type', () => {
+    const script = enfusionScript([CIRCLE, RECT, LINE, POLY]);
+    const body = script.match(/class ZoneDefinition \{([\s\S]*?)void ZoneDefinition/)[1];
+    const members = [...body.matchAll(/(\w+);/g)].map(match => match[1]);
+    assert.equal(members.length, 8);
+    for (const member of members) {
+        assert.match(member, /^m_/, `${member} can clash with an engine type such as Shape or Color`);
+    }
+    for (const [, used] of script.matchAll(/\bzone\.(\w+)/g)) {
+        assert.ok(members.includes(used), `zone.${used} is not declared`);
+    }
+});
+
+test('EnfusionScript export declares its zone variable once', () => {
+    // Enforce ignores { } when scoping locals, so one declaration per zone
+    // fails with "Multiple declaration of variable 'zone'".
+    const script = enfusionScript([CIRCLE, RECT, LINE, POLY]);
+    assert.equal((script.match(/ZoneDefinition zone\b/g) || []).length, 1);
+    assert.equal((script.match(/zone = new ZoneDefinition\(/g) || []).length, 4);
+    assert.doesNotMatch(enfusionScript([]), /ZoneDefinition zone\b/);
+});
+
+test('EnfusionScript export survives backslashes, quotes and line breaks in names', () => {
+    const script = enfusionScript([
+        { ...CIRCLE, name: 'Back\\slash\\' },
+        { ...CIRCLE, name: 'Say "Hi"' },
+        { ...CIRCLE, name: 'Two\r\nLines' }
+    ]);
+    assert.ok(script.includes('ZoneDefinition("Back\\\\slash\\\\", '));
+    assert.ok(script.includes('ZoneDefinition("Say \\"Hi\\"", '));
+    assert.ok(script.includes('ZoneDefinition("Two Lines", '));
+    assert.match(script, /^ +\/\/ Two Lines$/m, 'a line break must not escape the comment');
 });

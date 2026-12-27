@@ -8,7 +8,7 @@ function readProjectFile(relativePath) {
 }
 
 test('main process persists lifecycle, renderer, and extractor diagnostics', () => {
-    const source = readProjectFile('main.js');
+    const source = readProjectFile('main.js') + readProjectFile('extractor-ipc.js');
 
     assert.match(source, /createAppLogger/);
     assert.match(source, /app\.getPath\('userData'\).*['"]logs['"]/s);

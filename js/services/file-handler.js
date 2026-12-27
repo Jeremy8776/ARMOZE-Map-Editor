@@ -193,9 +193,6 @@ class FileHandler {
         const mapPoint = placement
             ? this.app.core.screenToMap(placement.x, placement.y)
             : null;
-        if (this.app.historyManager) {
-            this.app.historyManager.saveHistory();
-        }
         const overlay = this.app.imageOverlayManager.createOverlayFromImage(
             image,
             file.name.replace(/\.[^.]+$/, ''),

@@ -20,7 +20,10 @@ Import-Module (Join-Path $ToolsDir "LibExtract.psm1") -Force
 # --- Setup Paths ---
 $pakInspector = Join-Path $ToolsDir "PakInspector.exe"
 $edds2image = Join-Path $ToolsDir "edds2image.exe"
-$interactiveMode = [string]::IsNullOrWhiteSpace($ResourcePath)
+# The app always passes -Action. Bulk actions have no resource path, so an empty
+# path alone must not start the prompts: nobody can answer them there.
+$interactiveMode = [string]::IsNullOrWhiteSpace($ResourcePath) -and -not $PSBoundParameters.ContainsKey("Action")
+$defaultOutputDir = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "MapSave_Exports"
 
 if ($interactiveMode) {
     if ([string]::IsNullOrWhiteSpace($ScanDir)) {
@@ -30,8 +33,11 @@ if ($interactiveMode) {
 
     if ([string]::IsNullOrWhiteSpace($OutputDir)) {
         $outputInput = Read-Host "Output Directory [Default: Documents\MapSave_Exports]"
-        $OutputDir = if ([string]::IsNullOrWhiteSpace($outputInput)) { Join-Path ([Environment]::GetFolderPath("MyDocuments")) "MapSave_Exports" } else { $outputInput }
+        $OutputDir = if ([string]::IsNullOrWhiteSpace($outputInput)) { $defaultOutputDir } else { $outputInput }
     }
+} else {
+    if ([string]::IsNullOrWhiteSpace($ScanDir)) { $ScanDir = Join-Path $GameDir "addons\data" }
+    if ([string]::IsNullOrWhiteSpace($OutputDir)) { $OutputDir = $defaultOutputDir }
 }
 
 # --- Derive Addon Name & Prep Folders ---
@@ -67,21 +73,12 @@ if ($interactiveMode) {
     # Automated Mode
     $autoFmt = if ($Format) { $Format } else { "png" }
     if ($Action -eq "Search") {
-        # PakInspector colourizes its listing with ANSI escapes; strip them
-        # before matching so exact paths resolve instead of silently failing.
-        # ([char]27 form works on both Windows PowerShell 5.1 and PowerShell 7.)
-        $ansiPattern = "$([char]27)\[[0-9;]*[mK]"
-        $pakListings = foreach ($p in $pakFiles) {
-            [pscustomobject]@{ Pak = $p; Listing = ((& $pakInspector inspect $p.FullName 2>&1) -join "`n") -replace $ansiPattern, "" }
-        }
-        $foundPak = foreach ($entry in $pakListings) {
-            if ($entry.Listing -match [regex]::Escape($ResourcePath)) { $entry.Pak; break }
-        }
-        if (-not $foundPak) {
+        $match = Find-PakEntry -PakFiles $pakFiles -ResourcePath $ResourcePath -PakInspectorPath $pakInspector
+        if (-not $match) {
             Write-Host "No PAK entry matched '$ResourcePath'." -ForegroundColor Red
             exit 2
         }
-        $extracted = Expand-PakFile -Pak $foundPak -InternalPath $ResourcePath.Replace("\","/") -TempDir $tempDir -PakInspectorPath $pakInspector
+        $extracted = @(Expand-PakFile -Pak $match.Pak -InternalPath $match.Path -TempDir $tempDir -PakInspectorPath $pakInspector)
         if (-not $extracted -or $extracted.Count -eq 0) {
             Write-Host "Extraction produced no output for '$ResourcePath'." -ForegroundColor Red
             exit 3

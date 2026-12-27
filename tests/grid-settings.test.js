@@ -72,5 +72,6 @@ test('grid settings have a dedicated modal and are no longer calibration control
     assert.match(template, /id="gridSize"/);
     assert.doesNotMatch(calibrationBlock, /gridMajorColor|gridMinorColor|gridLabelColor/);
     assert.match(index, /grid-settings-service\.js/);
-    assert.match(index, /UITemplates\.GRID_SETTINGS_MODAL/);
+    const mount = fs.readFileSync(path.join(__dirname, '..', 'js/ui/mount-templates.js'), 'utf8');
+    assert.match(mount, /UITemplates\.GRID_SETTINGS_MODAL/);
 });

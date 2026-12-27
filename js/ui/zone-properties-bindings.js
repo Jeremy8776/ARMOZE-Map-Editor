@@ -214,7 +214,6 @@ function bindZonePropertiesEvents(ui) {
                     confirmLabel: 'Save'
                 }).then((newName) => {
                     if (!newName) return;
-                    if (ui.app.historyManager) ui.app.historyManager.saveHistory();
                     const updatedOverlay = ui.app.imageOverlayManager.updateOverlay(overlay.id, {
                         name: newName.trim()
                     });

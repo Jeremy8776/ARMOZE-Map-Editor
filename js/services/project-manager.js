@@ -8,70 +8,18 @@ class ProjectManager {
     }
 
     normalizeProjectData(projectData) {
-        const zones = Array.isArray(projectData?.zones)
-            ? projectData.zones
-                .filter(zone => zone && typeof zone === 'object' && typeof zone.shape === 'string')
-                .map(zone => this.normalizeZone(zone))
-            : null;
-
-        if (!zones) {
-            return null;
-        }
-
-        const overlays = Array.isArray(projectData?.overlays)
-            ? projectData.overlays
-                .filter(overlay => overlay && typeof overlay === 'object')
-                .map(overlay => this.normalizeOverlay(overlay))
-            : [];
-
+        if (!Array.isArray(projectData?.zones)) return null;
         return {
-            zones,
-            overlays,
-            coordinateSystem: projectData?.coordinateSystem && typeof projectData.coordinateSystem === 'object'
-                ? projectData.coordinateSystem
-                : null
-        };
-    }
-
-    normalizeZone(zone) {
-        return {
-            ...zone,
-            id: typeof zone.id === 'string' ? zone.id : Utils.generateId(),
-            name: typeof zone.name === 'string' ? zone.name : 'Zone',
-            profileId: typeof zone.profileId === 'string' ? zone.profileId : 'custom',
-            color: typeof zone.color === 'string' ? zone.color : '#00ff88',
-            labelText: typeof zone.labelText === 'string' ? zone.labelText : (typeof zone.name === 'string' ? zone.name : 'Zone'),
-            labelColor: typeof zone.labelColor === 'string' ? zone.labelColor : '#ffffff',
-            labelBgColor: typeof zone.labelBgColor === 'string' ? zone.labelBgColor : '#000000',
-            visible: zone.visible !== false,
-            showLabel: zone.showLabel !== false,
-            points: Array.isArray(zone.points)
-                ? zone.points
-                    .filter(point => point && Number.isFinite(point.x) && Number.isFinite(point.y))
-                    .map(point => ({ x: point.x, y: point.y }))
-                : zone.points
-        };
-    }
-
-    normalizeOverlay(overlay) {
-        return {
-            ...overlay,
-            id: typeof overlay.id === 'string' ? overlay.id : Utils.generateId('overlay'),
-            name: typeof overlay.name === 'string' ? overlay.name : 'overlay',
-            sourceName: typeof overlay.sourceName === 'string' ? overlay.sourceName : (typeof overlay.name === 'string' ? overlay.name : 'overlay'),
-            sourceType: overlay.sourceType === 'svg' ? 'svg' : 'raster',
-            src: typeof overlay.src === 'string' ? overlay.src : '',
-            svgMarkupOriginal: typeof overlay.svgMarkupOriginal === 'string' ? overlay.svgMarkupOriginal : '',
-            tintColor: typeof overlay.tintColor === 'string' ? overlay.tintColor : '#ffffff',
-            tintMode: ['vector', 'flat', 'pixel'].includes(overlay.tintMode) ? overlay.tintMode : 'pixel',
-            layerOrder: Number.isFinite(overlay.layerOrder) ? overlay.layerOrder : undefined
+            zones: ProjectSanitizer.zones(projectData.zones),
+            overlays: ProjectSanitizer.overlays(projectData.overlays),
+            coordinateSystem: ProjectSanitizer.coordinateSystem(projectData.coordinateSystem)
         };
     }
 
     /**
      * Save the current project to a JSON file
      */
-    saveProject() {
+    async saveProject() {
         const zones = this.app.zoneManager.getZones();
         const overlays = this.app.imageOverlayManager.serializeOverlays();
         if (zones.length === 0 && overlays.length === 0) {
@@ -88,8 +36,27 @@ class ProjectManager {
         };
 
         const json = JSON.stringify(projectData, null, 2);
-        Utils.downloadFile(json, 'map_project.json', 'application/json');
-        this.app.tabManager?.markActiveTabClean();
+        const tab = this.app.tabManager?.getActiveTab();
+        if (!window.electronAPI?.saveProjectFile) {
+            Utils.downloadFile(json, 'map_project.json', 'application/json');
+            this.app.tabManager?.markActiveTabClean();
+            return;
+        }
+
+        try {
+            const { saved } = await window.electronAPI.saveProjectFile(json);
+            // Only a file on disk clears the marker, and only if the user has
+            // not moved to another tab in the meantime.
+            if (!saved) return;
+            if (tab && this.app.tabManager.getActiveTab() === tab) this.app.tabManager.markActiveTabClean();
+            this.app.notificationService?.showToast('Project saved.', 'success');
+        } catch (error) {
+            console.error('Error saving project:', error);
+            this.app.notificationService?.showAlert(
+                `The project was not saved: ${error.message}`,
+                { title: 'Save Failed', tone: 'danger' }
+            );
+        }
     }
 
     /**
@@ -128,16 +95,21 @@ class ProjectManager {
                 if (!ok) return;
             }
 
+            const tab = this.app.tabManager.getActiveTab();
             this.app.zoneManager.zones = normalizedProject.zones;
             if (normalizedProject.coordinateSystem) {
                 this.app.coordinateSystem.setSettings(normalizedProject.coordinateSystem);
+                if (tab) tab.calibrated = !TabManager.isUncalibrated(normalizedProject.coordinateSystem);
             }
+            // With no map open yet, the next map picks this project up.
+            if (!tab) this.app.sessionRecovery.noteProjectLoaded(normalizedProject.coordinateSystem);
             this.app.imageOverlayManager.setOverlays(normalizedProject.overlays, { persist: true, keepSelection: false });
             this.app.layerOrderService?.ensureLayerOrders({ persist: true });
             this.app.zoneManager.saveToStorage();
             this.app.zoneManager.selectZone(null);
             this.app.imageOverlayManager.selectOverlay(null, { render: false });
-            this.app.historyManager.saveHistory();
+            this.app.commitEdit();
+            this.app.tabManager.markActiveTabClean();
             this.app.zoneListUI.updateZoneList();
             this.app.core.requestRender();
             this.app.updateUI();

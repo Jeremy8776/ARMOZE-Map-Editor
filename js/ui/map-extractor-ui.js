@@ -94,11 +94,9 @@ class MapExtractorUI {
     populateConfigFields() {
         const scanEl = document.getElementById('extractorScanDir');
         const outEl = document.getElementById('extractorOutputDir');
-        const toolsEl = document.getElementById('extractorToolsDir');
 
         if (scanEl) scanEl.value = this.service.config.scanDir;
         if (outEl) outEl.value = this.service.config.outputDir;
-        if (toolsEl) toolsEl.value = this.service.config.toolsDir;
     }
 
     // =============================================
@@ -419,8 +417,7 @@ class MapExtractorUI {
         // Save configuration
         this.service.saveConfig({
             scanDir: document.getElementById('extractorScanDir').value.trim(),
-            outputDir: document.getElementById('extractorOutputDir').value.trim(),
-            toolsDir: document.getElementById('extractorToolsDir').value.trim()
+            outputDir: document.getElementById('extractorOutputDir').value.trim()
         });
 
         // Switch to progress state
@@ -433,8 +430,8 @@ class MapExtractorUI {
             this.handleExtractionResult(result);
         } catch (err) {
             this.showResultState('error');
-            document.getElementById('extractorResultMessage').innerHTML =
-                `<strong>Error:</strong> ${err.message}`;
+            document.getElementById('extractorResultMessage').textContent =
+                `Error: ${err.message}`;
             document.getElementById('btnImportMap').style.display = 'none';
             this.removeOpenFolderButton();
             this.showLogsButton();
@@ -528,8 +525,7 @@ class MapExtractorUI {
             if (path) {
                 const fieldMap = {
                     scan: 'extractorScanDir',
-                    output: 'extractorOutputDir',
-                    tools: 'extractorToolsDir'
+                    output: 'extractorOutputDir'
                 };
                 const field = document.getElementById(fieldMap[type]);
                 if (field) field.value = path;

@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 
 test('the frameless window ships themed window controls', () => {
-    const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+    const main = fs.readFileSync(path.join(root, 'editor-window.js'), 'utf8');
     const preload = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
     const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');

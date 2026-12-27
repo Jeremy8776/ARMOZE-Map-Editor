@@ -10,9 +10,10 @@
  * Invariants:
  * - A user's own calibration always wins. Official values seed a map the first
  *   time it is seen; they never overwrite a calibration the user saved.
- * - Matching is by image dimensions, not filename, because that is the key the
- *   existing CalibrationService already persists under, and a renamed copy of
- *   the same export is still the same map.
+ * - Matching is by filename. Many terrains share the same dimensions, so size
+ *   alone cannot tell which map it is.
+ * - Official values are stored as official, so a corrected value in a later
+ *   catalog replaces them.
  * - An entry whose declared dimensions do not match the loaded image is
  *   ignored rather than applied, so a re-exported map at a different
  *   resolution cannot silently get the wrong scale.
@@ -105,7 +106,7 @@ class OfficialCalibrationService {
      * Calibration settings to apply for a freshly loaded map, or null.
      * Returns null when the entry is unverified, when the image dimensions
      * disagree with the catalog, or when the user already has their own
-     * calibration saved for these dimensions.
+     * calibration saved for this map.
      */
     resolveSettings(filename, imageWidth, imageHeight, { hasUserCalibration = false } = {}) {
         if (hasUserCalibration) return null;
@@ -137,12 +138,13 @@ class OfficialCalibrationService {
         const core = this.app?.core;
         if (!core?.mapWidth || !core?.mapHeight) return false;
 
-        const hasUserCalibration = Boolean(this.app?.calibrationService?.getSavedCalibration?.());
+        const saved = this.app?.calibrationService?.getSavedCalibration?.();
+        const hasUserCalibration = Boolean(saved) && saved.source !== 'official';
         const settings = this.resolveSettings(filename, core.mapWidth, core.mapHeight, { hasUserCalibration });
         if (!settings) return false;
 
         this.app.coordinateSystem?.setSettings(settings, { notify: false });
-        this.app.calibrationService?.saveCalibration(settings);
+        this.app.calibrationService?.saveCalibration(settings, { official: true });
         this.app.notificationService?.showToast(
             `${this.findByFile(filename)?.name || 'Map'} is officially calibrated: ${OfficialCalibrationService.formatScale(settings.scale)} per pixel.`,
             'success'
