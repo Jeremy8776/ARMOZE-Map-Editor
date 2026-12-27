@@ -128,7 +128,8 @@ class EventHandler {
         // Skip all other shortcuts if typing
         if (isTyping) return;
 
-        // Enter finishes a path. A focused button keeps its own Enter.
+        // Enter finishes a path, also when a button has focus: the toolbar
+        // button that chose the tool keeps focus while the user draws.
         const drawing = this.toolManager.getActiveTool();
         if (e.key === 'Enter' && drawing?.finishShape && drawing.drawingPoints.length) {
             e.preventDefault();

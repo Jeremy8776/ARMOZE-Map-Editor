@@ -230,3 +230,19 @@ test('a colour written in capitals is not a change', async () => {
     app.zoneManager.updateSelection({ color: '#aabbcc', borderWidth: 9 });
     assert.deepEqual([app.zoneManager.getZone(a.id).color, app.zoneManager.getZone(a.id).borderWidth], ['#111111', 9]);
 });
+
+test('a copy of a locked, grouped image starts unlocked and outside the group', async () => {
+    const { app } = await editorWithTool();
+    const images = app.imageOverlayManager;
+    images.overlays.push(images.normalizeOverlay({ id: 'logo', name: 'Logo', width: 50, height: 50, locked: true, group: 'HQ' }));
+    images.selectOverlay('logo');
+    app.duplicateSelectedOverlay();
+    const [original, copy] = images.overlays;
+    assert.deepEqual([original.locked, original.group], [true, 'HQ']);
+    assert.ok(!copy.locked && !copy.group);
+});
+
+test('a toolbar button can be hidden', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../css/layout.css'), 'utf8');
+    assert.match(css, /\.tool-btn\[hidden\]\s*\{\s*display: none;/);
+});

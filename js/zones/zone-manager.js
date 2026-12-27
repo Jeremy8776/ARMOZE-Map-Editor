@@ -102,7 +102,7 @@ class ZoneManager {
         };
     }
 
-    /** A copy must not claim the Workbench entity of the original. It starts unlocked and outside groups. */
+    /** For zones and images. A copy must not claim the Workbench entity of the original. It starts unlocked and outside groups. */
     static unlinkCopy(zone) {
         delete zone.workbenchKey;
         delete zone.workbenchLink;

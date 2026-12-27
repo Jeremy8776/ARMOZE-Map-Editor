@@ -113,7 +113,7 @@ If the map is not calibrated and has the same proportions as the terrain, ARMOZE
 1. In the Export window, choose your mod folder. This is the source folder that holds the `.gproj` file. ARMOZE remembers it.
 2. Select **Send to Mod**. ARMOZE writes `Scripts/Game/SCR_ZoneManagerComponent.c`, and `ARMOZE_ImportZonesPlugin.c` and `ARMOZE_ReadZonesPlugin.c` in `Scripts/WorkbenchGame`.
 
-ARMOZE asks before it replaces a file it did not write, or one you changed afterwards. If you already have an older copy of either script in another folder of the mod, delete it, because two copies of a class do not compile.
+ARMOZE asks before it replaces a file it did not write, or one you changed afterwards. If you already have an older copy of any of these scripts in another folder of the mod, delete it, because two copies of a class do not compile.
 
 Tick **Check that the mod compiles in Workbench** to compile the whole mod after sending. This needs Arma Reforger Tools from Steam, takes a few seconds, and Workbench must be closed. The result is pass, fail with the first errors, or not checked with the reason. The check covers scripts only. It does not tell you about a missing dependency that no script uses. Workbench may add its normal `resourceDatabase.rdb` file to the mod folder.
 
@@ -158,7 +158,7 @@ Press `B` to open the Briefing window.
 
 - **Slide per Group** makes one slide for each layer group (`Ctrl+G`), which is quick when each phase is a group. Layers without a group are on every slide
 - A slide does not copy your zones. Move a zone and it moves on every slide. New zones are not added to old slides: show them on the map, select the slide and choose **Update from Map**
-- The legend lists only what is inside the picture. Markers of the same type and side share one row
+- The legend lists only what is inside the picture. Markers of the same type, side and colour share one row
 - The scale bar and grid need a calibrated map. Grid numbers are the same as on the in-game map
 - Contours and shading show as you set them in the Terrain window
 - Text in the PDF is part of the picture, so it cannot be searched or copied

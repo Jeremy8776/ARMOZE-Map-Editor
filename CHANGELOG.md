@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
 ### Added
 - **Zones in game**: the EnfusionScript export now has `IsInside(position)`, `GetZoneAt(position)` and player enter and leave events. They use the shape you drew, not a circle around it. Lines have no area, so nothing is inside them.
-- **Send to Mod**: choose your mod folder once, then write both scripts into it from the Export window. ARMOZE asks before replacing a file it did not write or that you changed. An optional check compiles the mod in Workbench and shows pass or fail.
+- **Send to Mod**: choose your mod folder once, then write the scripts into it from the Export window. ARMOZE asks before replacing a file it did not write or that you changed. An optional check compiles the mod in Workbench and shows pass or fail.
 - **Mission markers**: 12 marker types, such as spawn, objective, vehicle and headquarters, with NATO-style symbols for four sides. Press `M`. Choose a game prefab for a marker and the Workbench plugin places it in the world. The game script lists them with `GetMarkers()`.
 - **Routes**: plain routes, patrol routes with arrows, and phase lines named at both ends. Press `T`. A patrol route with a waypoint prefab makes one waypoint for each point.
 - **Several zones at once**: Shift-click, drag a box over empty map, or press `Ctrl+A`. Move, restyle, copy, hide or delete them together. A style change copies only what you changed, so each zone keeps its own colour.
@@ -57,6 +59,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - The extractor's Tools Directory setting.
+
+## [1.6.38] - 2026-09-22
+
+### Added
+- **Grid Settings**: a window for grid spacing, colours and snapping. The grid can be shown without snapping, and shows at every zoom level.
+- **Official calibration**: maps from the catalogue arrive calibrated. Your own calibration is never overwritten.
+- **Belleau Wood** in the map library.
+- **Feedback**: opens a prefilled GitHub issue in your browser for you to check and send.
+
+### Changed
+- **Controls**: dropdowns, colour pickers, tooltips and window buttons now match the ARMOZE design.
+- **Workbench plugin export**: marked as Coming Soon until tested in Workbench.
 
 ## [1.6.37] - 2026-09-22
 

@@ -485,7 +485,7 @@ class ZoneEditorApp {
         const overlay = this.imageOverlayManager.getSelectedOverlay();
         if (!overlay) return;
 
-        const clone = {
+        const clone = ZoneManager.unlinkCopy({
             ...this.imageOverlayManager.serializeOverlay(overlay),
             id: Utils.generateId('overlay'),
             name: `${this.imageOverlayManager.getOverlayDisplayName(overlay)} (Copy)`,
@@ -493,7 +493,7 @@ class ZoneEditorApp {
             x: (overlay.x || 0) + 20,
             y: (overlay.y || 0) + 20,
             image: overlay.image || null
-        };
+        });
         delete clone.layerOrder;
 
         const normalizedClone = this.imageOverlayManager.normalizeOverlay(clone);
