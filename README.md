@@ -23,7 +23,7 @@ them to your mod at the right coordinates, or brief your group with them.
 ## Your first zone
 
 1. Run the [installer](https://github.com/Jeremy8776/ARMOZE-Map-Editor/releases/latest). It needs no admin rights.
-2. Pick a terrain from the **Map Library**, or drop in your own `.png`, `.jpg` or `.dds`.
+2. Drop in your own map image: `.png`, `.jpg` or `.dds`. Save it to the **Map Library** to open it again later.
 3. Press `R` and drag a rectangle. That is a zone.
 4. Press `Ctrl + E` to export it.
 
@@ -31,8 +31,8 @@ them to your mod at the right coordinates, or brief your group with them.
 > **Windows will say "unknown publisher"**, because the installer is not code-signed. Choose **More info**, then **Run anyway**.
 
 > [!TIP]
-> **Calibrate before you export.** ARMOZE needs the size of the terrain to turn pixels into metres. Belleau Wood arrives calibrated. For
-> other maps, enter the size once and it is remembered. ARMOZE warns you if you forget.
+> **Calibrate before you export.** ARMOZE needs the size of the terrain to turn pixels into metres. Enter
+> the size once and it is remembered for that map. ARMOZE warns you if you forget.
 
 ## From the map to the game
 
@@ -135,8 +135,8 @@ npm start
 Run the tests with `npm test`. The editor is plain JavaScript on a canvas, in Electron, with no framework and no build step. It begins in
 [js/app.js](js/app.js).
 
-The pictures on this page are drawn by the editor. To make them again, install Belleau Wood from the Map Library, then run
-`npx electron docs/art/pictures.js`.
+The pictures on this page are drawn by the editor. To make them again, with your own copy of the map, run
+`npx electron docs/art/pictures.js <path to the map image>`.
 
 </details>
 

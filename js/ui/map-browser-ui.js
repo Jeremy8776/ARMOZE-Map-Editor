@@ -1,7 +1,8 @@
 /**
  * Map Browser / Library UI Module
  *
- * Renders the catalog of official maps. Each card shows install state:
+ * Renders the user's saved maps, plus any catalog maps. The catalog ships
+ * empty: add a map only with its maker's permission. Each catalog card shows install state:
  *   - Available: greyed, "Install (size MB)" button → triggers download
  *   - Downloading: progress bar updates live via IPC events
  *   - Installed: full thumbnail, click to load, delete via icon
@@ -91,7 +92,7 @@ class MapBrowserUI {
         }
 
         if (!this.catalog.maps.length && !extras.length) {
-            this.showError('No maps available. Connect to the internet and refresh to load the catalog.');
+            this.showError('No saved maps yet. Open your own map image and save it to see it here.');
         }
     }
 
