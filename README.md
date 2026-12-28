@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/art/banner.jpg" alt="ARMOZE. Draw it on the map. Play it in your game." width="100%">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/banner-still.webp">
+    <img src="docs/art/banner.webp" alt="ARMOZE. Draw it on the map. Play it in your game. The O of the name is drawn as a zone, and then a route." width="100%">
+  </picture>
 </p>
 
 ARMOZE is a map editor for people who make missions for tactical games. Draw zones, markers and routes on the map of a terrain, then send
@@ -15,7 +18,7 @@ them to your mod at the right coordinates, or brief your group with them.
   <img src="docs/art/editor.jpg" alt="The editor with an attack drawn on a map: two bases, a hatched objective, arrows, a phase line, unit symbols and range rings. The layers are listed on the right." width="100%">
 </p>
 
-<p align="center"><sub>The real editor, on the Belleau Wood map. The operation is made up. Even the name at the top of this page is six zones, with the O selected.</sub></p>
+<p align="center"><sub>The real editor, on the Belleau Wood map. The operation is made up.</sub></p>
 
 ## Your first zone
 
