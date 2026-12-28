@@ -92,7 +92,7 @@ function runWorkbench(exe, args) {
 async function checkAddon({ dir, gproj, documentsDir }) {
     const { exe, gameAddons } = await findInstall();
     if (!exe || !gameAddons) {
-        return { status: 'unknown', reason: 'Arma Reforger and Arma Reforger Tools were not found in your Steam libraries.' };
+        return { status: 'unknown', reason: 'The game and its Workbench tools were not found in your Steam libraries.' };
     }
     // Two Workbenches on one addon would both write its resource database.
     if ((await run('tasklist', ['/FI', `IMAGENAME eq ${WORKBENCH_EXE}`, '/NH'])).includes(WORKBENCH_EXE.slice(0, 20))) {

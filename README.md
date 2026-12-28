@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/banner-still.webp">
-    <img src="docs/art/banner.webp" alt="ARMOZE. Draw it on the map. Play it in your game. The O of the name is drawn as a zone, and then a route." width="100%">
-  </picture>
+  <img src="docs/art/banner.jpg" alt="ARMOZE. Draw it on the map. Play it in your game. The O of the name is a selected zone." width="100%">
 </p>
 
 ARMOZE is a map editor for people who make missions for tactical games. Draw zones, markers and routes on the map of a terrain, then send
@@ -18,7 +15,7 @@ them to your mod at the right coordinates, or brief your group with them.
   <img src="docs/art/editor.jpg" alt="The editor with an attack drawn on a map: two bases, a hatched objective, arrows, a phase line, unit symbols and range rings. The layers are listed on the right." width="100%">
 </p>
 
-<p align="center"><sub>The real editor, on the Belleau Wood map. The operation is made up.</sub></p>
+<p align="center"><sub>The real editor. The map and the operation are made up.</sub></p>
 
 ## Your first zone
 
@@ -135,8 +132,7 @@ npm start
 Run the tests with `npm test`. The editor is plain JavaScript on a canvas, in Electron, with no framework and no build step. It begins in
 [js/app.js](js/app.js).
 
-The pictures on this page are drawn by the editor. To make them again, with your own copy of the map, run
-`npx electron docs/art/pictures.js <path to the map image>`.
+The pictures on this page are drawn by the editor. To make them again, run `npx electron docs/art/pictures.js`.
 
 </details>
 

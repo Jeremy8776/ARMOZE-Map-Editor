@@ -339,7 +339,7 @@ test('ScriptGenerator emits exact Enfusion X/Z corners for rectangles', () => {
     assert.match(script, /Vector\(100\.00, 0, 240\.00\)/);
 });
 
-test('CanvasCore switches between 1 km and 100 m Reforger grid levels by zoom', () => {
+test('CanvasCore switches between 1 km and 100 m grid levels by zoom', () => {
     const canvas = {
         getContext: () => ({}),
         classList: { add: () => {}, remove: () => {} }
@@ -599,8 +599,8 @@ test('InspectorLayoutService toggles accordions as a single-open stack', () => {
 });
 
 test('TabManager renders dirty tab titles with a save marker', () => {
-    assert.equal(TabManager.getTabTitleText({ name: 'ArlandRasterize', dirty: false }), 'ArlandRasterize');
-    assert.equal(TabManager.getTabTitleText({ name: 'ArlandRasterize', dirty: true }), 'ArlandRasterize *');
+    assert.equal(TabManager.getTabTitleText({ name: 'IslandRasterize', dirty: false }), 'IslandRasterize');
+    assert.equal(TabManager.getTabTitleText({ name: 'IslandRasterize', dirty: true }), 'IslandRasterize *');
 });
 
 test('LucideIconUtils hydrates only raw icon placeholders', () => {
@@ -643,7 +643,7 @@ test('TabManager tab action buttons use css-drawn control icons', () => {
 test('FileHandler asks to persist uploaded and converted map files', () => {
     assert.equal(FileHandler.shouldOfferMapPersistence({ name: 'custom-map.png' }, { source: 'upload' }), true);
     assert.equal(FileHandler.shouldOfferMapPersistence({ name: 'terrain.edds' }, { source: 'conversion' }), true);
-    assert.equal(FileHandler.shouldOfferMapPersistence({ name: 'Arland.png' }, { source: 'library' }), false);
+    assert.equal(FileHandler.shouldOfferMapPersistence({ name: 'Island.png' }, { source: 'library' }), false);
 });
 
 test('FileHandler stores converted texture maps as png library assets', () => {

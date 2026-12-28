@@ -9,8 +9,8 @@ test('buildGitHubIssueUrl creates a prefilled bug issue with environment details
             type: 'bug',
             title: 'Grid vanishes after zooming',
             description: 'The 100 m grid disappears after zooming back out.',
-            steps: '1. Load Belleau\n2. Zoom in\n3. Zoom out',
-            mapName: 'C:\\Users\\player\\Maps\\Belleau.png'
+            steps: '1. Load Example\n2. Zoom in\n3. Zoom out',
+            mapName: 'C:\\Users\\player\\Maps\\Example.png'
         },
         environment: { version: '1.6.38', platform: 'win32', arch: 'x64' }
     }));
@@ -22,10 +22,10 @@ test('buildGitHubIssueUrl creates a prefilled bug issue with environment details
 
     const body = url.searchParams.get('body');
     assert.match(body, /## Description\nThe 100 m grid disappears/);
-    assert.match(body, /## Steps to reproduce\n1\. Load Belleau/);
+    assert.match(body, /## Steps to reproduce\n1\. Load Example/);
     assert.match(body, /ARMOZE version: 1\.6\.38/);
     assert.match(body, /Platform: win32 x64/);
-    assert.match(body, /Map: Belleau\.png/);
+    assert.match(body, /Map: Example\.png/);
     assert.doesNotMatch(body, /Users\\player/);
 });
 

@@ -29,10 +29,10 @@ const ExportHandler = loadScriptExport('js/export-handler.js', 'ExportHandler', 
 
 const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'Maps', 'catalog.json'), 'utf8'));
 
-const BELLEAU = {
-    id: 'belleau-wood',
-    name: 'Belleau Wood',
-    file: 'Belleau.png',
+const EXAMPLE = {
+    id: 'example-map',
+    name: 'Example Map',
+    file: 'Example.png',
     calibration: {
         status: 'verified',
         imageWidth: 6016, imageHeight: 6016,
@@ -42,7 +42,7 @@ const BELLEAU = {
 };
 const UNCALIBRATED = { id: 'uk', name: 'UK', file: 'UK.png', calibration: { status: 'unverified' } };
 
-function makeService(entries = [BELLEAU, UNCALIBRATED]) {
+function makeService(entries = [EXAMPLE, UNCALIBRATED]) {
     const service = new OfficialCalibrationService({});
     service.setCatalog({ maps: entries });
     return service;
@@ -54,7 +54,7 @@ test('the app ships no maps, previews or map download links', () => {
 });
 
 test('describe() reports a verified map with its terrain size and scale', () => {
-    const info = OfficialCalibrationService.describe(BELLEAU);
+    const info = OfficialCalibrationService.describe(EXAMPLE);
     assert.equal(info.status, 'verified');
     assert.equal(info.verified, true);
     assert.equal(info.label, 'Calibrated');
@@ -73,19 +73,19 @@ test('describe() reports an uncalibrated map without claiming accuracy', () => {
 });
 
 test('a verified entry seeds a map that has never been calibrated', () => {
-    const settings = makeService().resolveSettings('Belleau.png', 6016, 6016, { hasUserCalibration: false });
+    const settings = makeService().resolveSettings('Example.png', 6016, 6016, { hasUserCalibration: false });
     // Spread into this realm: vm-context objects carry a foreign prototype.
     assert.deepEqual({ ...settings }, { scale: 2, originX: 0, originZ: 0 });
 });
 
 test("a user's own calibration is never overwritten by the official one", () => {
-    const settings = makeService().resolveSettings('Belleau.png', 6016, 6016, { hasUserCalibration: true });
+    const settings = makeService().resolveSettings('Example.png', 6016, 6016, { hasUserCalibration: true });
     assert.equal(settings, null);
 });
 
 test('an image whose dimensions disagree with the catalog is left alone', () => {
     // A re-export at a different resolution must not inherit 2 m/px.
-    const settings = makeService().resolveSettings('Belleau.png', 4096, 4096, { hasUserCalibration: false });
+    const settings = makeService().resolveSettings('Example.png', 4096, 4096, { hasUserCalibration: false });
     assert.equal(settings, null);
 });
 
@@ -98,10 +98,10 @@ test('unverified and unknown maps yield no settings', () => {
 
 test('catalog lookup ignores path and case differences', () => {
     const service = makeService();
-    assert.ok(service.findByFile('Belleau.png'));
-    assert.ok(service.findByFile('belleau.png'));
-    assert.ok(service.findByFile('C:/Users/x/AppData/Roaming/ARMOZE/Maps/Belleau.png'));
-    assert.equal(service.findByFile('Everon.png'), null, 'entries not in this catalog must not match');
+    assert.ok(service.findByFile('Example.png'));
+    assert.ok(service.findByFile('example.png'));
+    assert.ok(service.findByFile('C:/Users/x/AppData/Roaming/ARMOZE/Maps/Example.png'));
+    assert.equal(service.findByFile('Other.png'), null, 'entries not in this catalog must not match');
 });
 
 test('applyForLoadedMap writes the official calibration through to both services', () => {
@@ -113,9 +113,9 @@ test('applyForLoadedMap writes the official calibration through to both services
         calibrationService: { getSavedCalibration: () => null, saveCalibration: (s) => saved.push(s) },
         notificationService: { showToast: () => {} }
     });
-    service.setCatalog({ maps: [BELLEAU] });
+    service.setCatalog({ maps: [EXAMPLE] });
 
-    assert.equal(service.applyForLoadedMap('Belleau.png'), true);
+    assert.equal(service.applyForLoadedMap('Example.png'), true);
     assert.deepEqual(applied.map(s => ({ ...s })), [{ scale: 2, originX: 0, originZ: 0 }]);
     assert.deepEqual(saved.map(s => ({ ...s })), [{ scale: 2, originX: 0, originZ: 0 }]);
 });
@@ -127,14 +127,14 @@ test('applyForLoadedMap does nothing when the user already calibrated the map', 
         coordinateSystem: { setSettings: () => { touched = true; } },
         calibrationService: { getSavedCalibration: () => ({ scale: 3.5 }), saveCalibration: () => { touched = true; } }
     });
-    service.setCatalog({ maps: [BELLEAU] });
+    service.setCatalog({ maps: [EXAMPLE] });
 
-    assert.equal(service.applyForLoadedMap('Belleau.png'), false);
+    assert.equal(service.applyForLoadedMap('Example.png'), false);
     assert.equal(touched, false, "the user's calibration must be left untouched");
 });
 
 test('applyForLoadedMap is safe before a map has loaded', () => {
     const service = new OfficialCalibrationService({ core: {} });
-    service.setCatalog({ maps: [BELLEAU] });
-    assert.equal(service.applyForLoadedMap('Belleau.png'), false);
+    service.setCatalog({ maps: [EXAMPLE] });
+    assert.equal(service.applyForLoadedMap('Example.png'), false);
 });

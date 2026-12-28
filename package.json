@@ -1,7 +1,7 @@
 {
   "name": "armoze-map-overlay",
   "version": "1.8.1",
-  "description": "Desktop editor for authoring tactical map overlays and branding assets for Arma Reforger maps.",
+  "description": "Desktop editor for authoring map overlays, zones and briefings on any map image.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -36,7 +36,6 @@
       "!**/.electron-runner/**",
       "!**/.npm-cache/**",
       "!**/_*test_*/**",
-      "!**/_extractor_probe/**",
       "!**/electron-*.txt",
       "!**/release/**",
       "!**/dist/**",
