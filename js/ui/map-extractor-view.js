@@ -111,12 +111,12 @@ class MapExtractorView {
 
                 <div class="property-group" id="searchTermGroup">
                     <label for="extractorSearchTerm">Resource Path / Search Term</label>
-                    <input type="text" id="extractorSearchTerm" placeholder="path/to/texture.edds">
+                    <input type="text" id="extractorSearchTerm" placeholder="path/to/texture">
                 </div>
 
                 <div class="property-group" id="filterExtensionGroup" style="display:none;">
                     <label for="extractorFilterExtension">File Extension Filter</label>
-                    <input type="text" id="extractorFilterExtension" placeholder=".edds or .png">
+                    <input type="text" id="extractorFilterExtension" placeholder=".png">
                 </div>
 
                 <div class="property-group">
