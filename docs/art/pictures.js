@@ -24,8 +24,7 @@ const answers = {
     'list-map-assets': () => [],
     'get-map-asset-url': () => pathToFileURL(MAP).toString(),
     'window-is-maximized': () => true,
-    'mod-target-get': () => null,
-    'get-downloads-path': () => ''
+    'mod-target-get': () => null
 };
 for (const [channel, answer] of Object.entries(answers)) ipcMain.handle(channel, answer);
 

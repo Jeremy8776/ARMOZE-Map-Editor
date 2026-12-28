@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- **PakInspector licence**: its Apache 2.0 licence now ships next to the bundled tool, with a credit in the README.
+## [1.8.0] - 2026-12-28
+
+### Removed
+- **Map extractor**: the extractor window, its `Ctrl+Shift+T` shortcut and its bundled tools are gone. You can still open your own image files and use the Map Library.
 
 ## [1.7.1] - 2026-12-28
 

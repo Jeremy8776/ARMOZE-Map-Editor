@@ -29,12 +29,6 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 contextBridge.exposeInMainWorld('electronAPI', {
-    executeExtractor: (options) => ipcRenderer.invoke('execute-extractor', options),
-    onCommandOutput: (callback) => ipcRenderer.on('command-output', (event, data) => callback(data)),
-    selectFolder: () => ipcRenderer.invoke('select-folder'),
-    getDownloadsPath: () => ipcRenderer.invoke('get-downloads-path'),
-    writeClipboard: (text) => ipcRenderer.invoke('write-clipboard', text),
-    openPath: (path) => ipcRenderer.invoke('open-path', path),
     listMapAssets: () => ipcRenderer.invoke('list-map-assets'),
     getMapAssetUrl: (fileName) => ipcRenderer.invoke('get-map-asset-url', fileName),
     getMapCatalog: () => ipcRenderer.invoke('get-map-catalog'),

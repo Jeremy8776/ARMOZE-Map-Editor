@@ -115,8 +115,8 @@ The ones worth learning first are `V` select, `R` rectangle, `P` polygon, `M` ma
 | `D` | Freehand | `J` | Go to grid reference | `Ctrl + G` | Group |
 | `M` | Marker | `O` | Overlay on the in-game map | `Ctrl + Shift + G` | Ungroup |
 | `T` | Route | `Ctrl + E` | Export | `Ctrl + L` | Lock, unlock |
-| `S` | Grid and snapping | `Ctrl + Shift + T` | Map extractor | `Delete` | Delete |
-| `F` | Fit the map | `?` | Documentation | `Enter` | Finish a route or polygon |
+| `S` | Grid and snapping | `?` | Documentation | `Delete` | Delete |
+| `F` | Fit the map | | | `Enter` | Finish a route or polygon |
 
 </details>
 
@@ -144,7 +144,5 @@ The pictures on this page are drawn by the editor. To make them again, install B
 
 The `?` key opens the manual inside the app, and [the wiki pages](docs/wiki/Home.md) cover the same ground. Found a bug or miss something?
 [Open an issue](https://github.com/Jeremy8776/ARMOZE-Map-Editor/issues).
-
-The map extractor uses [PakInspector](https://github.com/rvost/PakInspector) 1.1.0 by rvost, unmodified, under the [Apache 2.0 licence](tools/PakInspector.LICENSE.txt).
 
 MIT licence. ARMOZE is a community tool and is not affiliated with or endorsed by any game publisher.

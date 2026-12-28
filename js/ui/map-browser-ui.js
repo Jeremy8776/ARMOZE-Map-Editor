@@ -11,7 +11,7 @@
  *     defines the canonical list of official maps + their download URLs.
  *   - listMapAssets() is the merged installed-files view (user-data dir
  *     plus any legacy bundled). Determines which catalog entries are
- *     locally available, plus surfaces user-imported / extractor maps
+ *     locally available, plus surfaces user-imported maps
  *     that aren't in the catalog.
  */
 class MapBrowserUI {
@@ -83,7 +83,7 @@ class MapBrowserUI {
         }
 
         // 2. Render any installed files that AREN'T in the catalog
-        //    (user imports / extractor outputs).
+        //    (user imports).
         const extras = MapBrowserUI.getCustomInstalledAssets(this.catalog.maps, this.installedAssets || []);
         for (const item of extras) {
             const card = this.buildExtraCard(item);
@@ -472,15 +472,6 @@ class MapBrowserUI {
             </svg>
         `;
         return `data:image/svg+xml;base64,${btoa(svg)}`;
-    }
-
-    /**
-     * Backwards-compat shim — older code (map-extractor-ui) calls this
-     * after a successful extraction. The new architecture refreshes
-     * everything on its own scan.
-     */
-    renderLocalMapList() {
-        return this.refresh();
     }
 }
 

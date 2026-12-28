@@ -8,8 +8,7 @@
     min-width: 0;
 }
 
-.profile-select-group .themed-select,
-.extractor-format-row .themed-select {
+.profile-select-group .themed-select {
     flex: 1 1 auto;
 }
 
@@ -204,7 +203,6 @@ input[type="radio"] {
 
 .btn:focus-visible,
 .modal-close:focus-visible,
-.btn-icon-only:focus-visible,
 .btn-icon-small:focus-visible,
 .btn-icon-auto:focus-visible,
 .btn-chip:focus-visible,
