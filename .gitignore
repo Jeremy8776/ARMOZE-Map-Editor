@@ -11,8 +11,10 @@ release/
 .electron-runner/
 .npm-cache/
 _expand_test_*/
-_extractor_probe/
 _filter_test_*/
 electron-*.txt
 .claude/
 
+.claude-memory/
+_session_history.md
+START HERE.md

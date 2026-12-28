@@ -21,7 +21,7 @@ The editor uses the same ground-plane convention as Enfusion Workbench:
 - Map Scale is measured in metres per pixel
 - Map Calibration accepts the terrain's world size in metres; it is saved for each map (file name and image size) and restored automatically the next time the same map loads
 
-The live cursor readout, selected-zone data, snapping grid, EnfusionScript export, JSON export, and Workbench export all use the same calibrated transform. The Reforger grid automatically shows and snaps to 1 km squares when zoomed out, then switches to 100 m squares when zoomed in; 1 km lines remain emphasized at the detailed level.
+The live cursor readout, selected-zone data, snapping grid, EnfusionScript export, JSON export, and Workbench export all use the same calibrated transform. The map grid automatically shows and snaps to 1 km squares when zoomed out, then switches to 100 m squares when zoomed in; 1 km lines remain emphasized at the detailed level.
 
 ARMOZE warns you before it exports coordinates from a map that is not calibrated, because it then treats 1 pixel as 1 metre. The scale used is written at the top of the script, and in the JSON file.
 
@@ -115,7 +115,7 @@ If the map is not calibrated and has the same proportions as the terrain, ARMOZE
 
 ARMOZE asks before it replaces a file it did not write, or one you changed afterwards. If you already have an older copy of any of these scripts in another folder of the mod, delete it, because two copies of a class do not compile.
 
-Tick **Check that the mod compiles in Workbench** to compile the whole mod after sending. This needs Arma Reforger Tools from Steam, takes a few seconds, and Workbench must be closed. The result is pass, fail with the first errors, or not checked with the reason. The check covers scripts only. It does not tell you about a missing dependency that no script uses. Workbench may add its normal `resourceDatabase.rdb` file to the mod folder.
+Tick **Check that the mod compiles in Workbench** to compile the whole mod after sending. This needs the Workbench tools from Steam, takes a few seconds, and Workbench must be closed. The result is pass, fail with the first errors, or not checked with the reason. The check covers scripts only. It does not tell you about a missing dependency that no script uses. Workbench may add its normal `resourceDatabase.rdb` file to the mod folder.
 
 ## Put the overlay on the in-game map
 

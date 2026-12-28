@@ -8,7 +8,7 @@
  * Invariants:
  * - The emitted file must compile as Enforce script on its own. Every function
  *   it calls is either defined in the file or is a documented Workbench API
- *   member (verified against BohemiaInteractive/Arma-Reforger-Script-Diff:
+ *   member (verified against the published game scripts:
  *   WorldEditorAPI.c, SCR_ImportShapefilePlugin.c).
  * - Zone coordinates arrive already transformed into Enfusion world metres by
  *   CoordinateSystemService: `x`/`cx` are world X, `y`/`cy` and point `.y` are

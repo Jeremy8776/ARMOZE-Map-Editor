@@ -1,10 +1,10 @@
 /**
  * Makes the pictures in the README with the editor's own drawing code:
- *   npx electron docs/art/pictures.js [path to Belleau.png]
+ *   npx electron docs/art/pictures.js
  *
  * It opens index.html in a window that never shows. Settings go to a temporary
- * profile and the map is only read, so the installed app is not touched.
- * Without a path it uses the copy saved in your Map Library.
+ * profile, so the installed app is not touched. The terrain is made up: see
+ * terrain.js.
  */
 const { app, BrowserWindow, ipcMain, nativeImage } = require('electron');
 const fs = require('fs');
@@ -13,14 +13,23 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.join(__dirname, '..', '..');
-const MAP = path.resolve(process.argv[2] || path.join(app.getPath('appData'), 'armoze-map-overlay', 'Maps', 'Belleau.png'));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'armoze-art-'));
+const MAP = path.join(profile, 'Example.jpg');
 app.setPath('userData', profile);
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
 
 const answers = {
-    'get-map-catalog': () => JSON.parse(fs.readFileSync(path.join(ROOT, 'Maps', 'catalog.json'), 'utf8')),
-    'list-installed-catalog-maps': () => ['Belleau.png'],
+    'get-map-catalog': () => ({
+        schemaVersion: 2,
+        maps: [{
+            id: 'example', name: 'Example', file: 'Example.jpg', sizeBytes: 0,
+            calibration: {
+                status: 'verified', imageWidth: 6016, imageHeight: 6016,
+                worldWidth: 12032, worldDepth: 12032, scale: 2, originX: 0, originZ: 0
+            }
+        }]
+    }),
+    'list-installed-catalog-maps': () => ['Example.jpg'],
     'list-map-assets': () => [],
     'get-map-asset-url': () => pathToFileURL(MAP).toString(),
     'window-is-maximized': () => true,
@@ -36,7 +45,6 @@ function save(name, image) {
 }
 
 async function main() {
-    if (!fs.existsSync(MAP)) throw new Error(`Map not found: ${MAP}`);
     const win = new BrowserWindow({
         width: 1600, height: 1000, show: false, frame: false, backgroundColor: '#080a0d',
         webPreferences: { preload: path.join(ROOT, 'preload.js'), contextIsolation: true, offscreen: true, backgroundThrottling: false }
@@ -48,7 +56,10 @@ async function main() {
 
     await wait(1000);
     await run(fs.readFileSync(path.join(__dirname, 'scenes.js'), 'utf8') + ';0');
-    await run(`app.fileHandler.loadLocalMapImage('Belleau.png'); 0`);
+    await run(fs.readFileSync(path.join(__dirname, 'terrain.js'), 'utf8') + ';0');
+    const terrain = await run('ArtTerrain.draw()');
+    fs.writeFileSync(MAP, Buffer.from(terrain.split(',')[1], 'base64'));
+    await run(`app.fileHandler.loadLocalMapImage('Example.jpg'); 0`);
     for (let tries = 0; !await run('!!app.core.mapImage'); tries++) {
         if (tries > 60) throw new Error('The map did not open.');
         await wait(500);

@@ -10,7 +10,7 @@ const Constants = {
     /** Snap grid size in Enfusion world metres */
     SNAP_GRID_SIZE: 100,
 
-    /** Reforger major map grid spacing in metres */
+    /** Major map grid spacing in metres */
     GRID_MAJOR_SIZE: 1000,
 
     /** Minimum on-screen spacing before showing 100 m grid lines */

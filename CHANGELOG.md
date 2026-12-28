@@ -77,7 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Grid Settings**: a window for grid spacing, colours and snapping. The grid can be shown without snapping, and shows at every zoom level.
 - **Official calibration**: maps from the catalogue arrive calibrated. Your own calibration is never overwritten.
-- **Belleau Wood** in the map library.
+- A new map in the map library.
 - **Feedback**: opens a prefilled GitHub issue in your browser for you to check and send.
 
 ### Changed
@@ -168,7 +168,7 @@ Built but never published; its contents ship in 1.6.37.
 ## [1.6.31] - 2026-04-27
 
 ### Fixed
-- **Map size badge contrast**: the "X MB" badge on uninstalled Map Library cards now uses a darker, more opaque background (`rgba(0, 0, 0, 0.78)`) so it's readable against bright thumbnails like UK and Anizay.
+- **Map size badge contrast**: the "X MB" badge on uninstalled Map Library cards now uses a darker, more opaque background (`rgba(0, 0, 0, 0.78)`) so it's readable against bright thumbnails.
 
 ## [1.6.3] - 2026-04-27
 
@@ -189,7 +189,7 @@ Built but never published; its contents ship in 1.6.37.
 - **Auto-Updater Diagnosability**: `autoUpdater.logger = console` so update events land in `%APPDATA%/ARMOZE/logs/main.log` and the renderer console. The update banner copy now states explicitly whether the click does a one-click in-app install or just opens the GitHub release page.
 
 ### Changed
-- **Installer Size**: Dropping all bundled map PNGs cuts the unpacked install from ~349 MB → ~165 MB. The 87 MB Zimnitrita map (and every other official map) is downloaded only when the user opts in.
+- **Installer Size**: Dropping all bundled map PNGs cuts the unpacked install from ~349 MB → ~165 MB. Every official map is downloaded only when the user opts in.
 - **Imported Maps Path**: Map Extractor / file-picker imports now write to `%APPDATA%/ARMOZE/Maps/` instead of the install directory. They show up in the side-drawer as catalog "Extras" and aren't wiped by app updates.
 - **Map Side-Drawer**: rebuilt around the catalog. Backwards-compatible with user-imported maps that aren't in the catalog (still listed as extras).
 
@@ -230,7 +230,7 @@ Built but never published; its contents ship in 1.6.37.
 ### Added
 - **Zone Fill Patterns**: Added support for custom fill patterns for zones (Solid, Diagonal, Vertical, Horizontal, Grid, Dots, Crosshatch).
 - **Documentation Wiki**: Added comprehensive wiki documentation (Home, Getting Started, Drawing Tools, Project Management, Exporting).
-- **Map Asset**: Added separate `Ruha_map.png` for cleaner map handling.
+- **Map Asset**: Added a separate map image for cleaner map handling.
 
 ### Fixed
 - **Git Ignoring**: Correctly ignored `Maps/temp_extract/` directory to prevent repository bloat.

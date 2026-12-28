@@ -8,7 +8,7 @@
  * A marker is a zone with shape 'marker' (cx, cy), so layers, undo and
  * projects work as for any zone. A route is a 'polyline' with a routeType.
  *
- * Every suggested path was checked against Arma Reforger 1.9.
+ * Every suggested path was checked in Workbench 1.9.
  */
 const MarkerCatalog = {
     TYPES: {

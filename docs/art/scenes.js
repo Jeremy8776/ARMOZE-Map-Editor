@@ -2,8 +2,8 @@
  * What the README pictures show. Runs inside the editor page, after the map is
  * open, and only makes normal zones, as a user would.
  *
- * All positions are pixels of the Belleau Wood map (6016 x 6016, 2 m per pixel).
- * The operation is made up.
+ * All positions are pixels of the made-up map in terrain.js (6016 x 6016, 2 m
+ * per pixel). The operation is made up too.
  */
 window.ArtScenes = {
     /** Letters on a grid 100 high. A slit joins each hole to the outside, because a zone cannot have a hole. */

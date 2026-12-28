@@ -73,7 +73,7 @@ test('Workbench plugin defines every function it calls', () => {
 });
 
 test('Workbench plugin only calls documented WorldEditorAPI members', () => {
-    // Checked against Workbench\docs of Arma Reforger Tools 1.9 and by running it.
+    // Checked against the Workbench 1.9 docs and by running it.
     const documented = new Set([
         'BeginEntityAction', 'EndEntityAction', 'UndoOrRedoIsRestoring', 'IsPrefabEditMode', 'IsGameMode',
         'GetCurrentEntityLayerId', 'GetCurrentSubScene', 'GetEditorEntityCount', 'GetEditorEntity', 'FindEntityByName',
