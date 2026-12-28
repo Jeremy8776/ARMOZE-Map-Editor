@@ -49,7 +49,22 @@ test('no later stylesheet lifts the window height limit', () => {
 test('export buttons sit in the fixed footer, outside the scrolling body', () => {
     const source = read('js/ui/ui-templates.js');
     const modal = source.slice(source.indexOf('id="exportModal"'), source.indexOf('CALIBRATION_MODAL'));
+    const body = modal.indexOf('class="modal-body"');
     const footer = modal.indexOf('class="modal-footer"');
-    assert.ok(modal.indexOf('class="modal-body"') < footer);
+    assert.ok(body !== -1 && footer !== -1, 'the export window needs a body and a footer');
+    assert.ok(body < footer);
     for (const id of ['btnCancelExport', 'btnSendToMod', 'btnConfirmExport']) assert.ok(modal.indexOf(id) > footer, id);
+});
+
+test('the feedback form is a direct child of its window', () => {
+    // `.modal > form` passes the height limit on only while this holds.
+    const source = read('js/ui/feedback-ui.js');
+    // Count open containers rather than match the markup, so header changes are free.
+    const start = source.search(/<div\b[^>]*\bfeedback-modal\b/);
+    const end = source.indexOf('<form', start);
+    assert.ok(start !== -1 && end !== -1, 'the feedback window needs a form');
+    const between = source.slice(start, end);
+    const count = (pattern) => (between.match(pattern) || []).length;
+    const depth = count(/<(div|section|article)\b/g) - count(/<\/(div|section|article)>/g);
+    assert.equal(depth, 1, 'only the window itself may be open around the form');
 });
