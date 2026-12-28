@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/art/banner.jpg" alt="ARMOZE. Draw it on the map. Play it in your game. The O of the name is a selected zone." width="100%">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/banner-still.webp">
+    <img src="docs/art/banner.webp" alt="ARMOZE. Draw it on the map. Play it in your game. The O of the name is drawn as a zone, and then a route." width="100%">
+  </picture>
 </p>
 
 ARMOZE is a map editor for people who make missions for tactical games. Draw zones, markers and routes on the map of a terrain, then send
@@ -92,8 +95,8 @@ legend, scale bar and grid are made for you. Save the slides as a PDF or PNG.
 
 - **Your mod.** ARMOZE writes only to the mod folder you choose, and asks before it replaces a file it did not write or that you changed.
 - **Your world.** The editor plugin changes only its own entities and the ones you linked. A deleted zone that has child entities is kept, with a warning.
-- **Your maps.** Downloaded maps stay in your Windows profile, so they survive updates.
-- **The internet.** ARMOZE checks GitHub for new versions and gets the maps you pick from there. You choose when to install an update.
+- **Your maps.** Maps you save stay in your Windows profile, so they survive updates.
+- **The internet.** ARMOZE checks GitHub for new versions. You choose when to install an update.
 
 ## Keyboard
 
