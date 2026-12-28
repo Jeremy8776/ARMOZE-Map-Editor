@@ -4,7 +4,7 @@ ARMOZE is a desktop-first Electron editor for building tactical map overlays and
 
 ## What it covers
 
-- Map loading from image files, the on-demand **Map Library** (downloads official maps from a permanent GitHub release), or user imports
+- Map loading from your own image files, with a **Map Library** of the ones you saved
 - Multi-tab map editing
 - Visual zone creation with rectangle, circle, line, pen, and freehand tools
 - Floating zone styling with profiles, fills, borders, patterns, and labels

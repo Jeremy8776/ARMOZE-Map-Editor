@@ -48,35 +48,9 @@ function makeService(entries = [BELLEAU, UNCALIBRATED]) {
     return service;
 }
 
-test('shipped catalog is valid and every entry declares a calibration status', () => {
-    assert.ok(Array.isArray(catalog.maps) && catalog.maps.length > 0);
-    for (const entry of catalog.maps) {
-        assert.ok(entry.calibration, `${entry.id} has no calibration block`);
-        assert.ok(
-            ['verified', 'unverified'].includes(entry.calibration.status),
-            `${entry.id} has an unknown calibration status`
-        );
-        if (entry.calibration.status === 'verified') {
-            const { scale, imageWidth, imageHeight, worldWidth, worldDepth } = entry.calibration;
-            assert.ok(scale > 0, `${entry.id} verified but has no usable scale`);
-            // A verified entry must be internally consistent, or the badge
-            // would claim an accuracy the numbers do not support.
-            assert.equal(Number((worldWidth / imageWidth).toFixed(6)), Number(scale.toFixed(6)),
-                `${entry.id}: worldWidth/imageWidth does not equal the declared scale`);
-            assert.equal(Number((worldDepth / imageHeight).toFixed(6)), Number(scale.toFixed(6)),
-                `${entry.id}: worldDepth/imageHeight does not equal the declared scale`);
-        }
-    }
-});
-
-test('Belleau Wood ships calibrated at 2 m per pixel', () => {
-    const entry = catalog.maps.find(map => map.id === 'belleau-wood');
-    assert.ok(entry, 'Belleau Wood must be in the catalog');
-    assert.equal(entry.calibration.status, 'verified');
-    assert.equal(entry.calibration.scale, 2);
-    assert.equal(entry.calibration.imageWidth, 6016);
-    assert.equal(entry.calibration.worldWidth, 12032);
-    assert.ok(fs.existsSync(path.join(__dirname, '..', entry.thumbnail)), 'thumbnail must be bundled');
+test('the app ships no maps, previews or map download links', () => {
+    assert.deepEqual(catalog, { schemaVersion: 2, maps: [] });
+    assert.deepEqual(fs.readdirSync(path.join(__dirname, '..', 'Maps')), ['catalog.json']);
 });
 
 test('describe() reports a verified map with its terrain size and scale', () => {

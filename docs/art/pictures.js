@@ -4,7 +4,7 @@
  *
  * It opens index.html in a window that never shows. Settings go to a temporary
  * profile and the map is only read, so the installed app is not touched.
- * Without a path it uses the Belleau Wood map installed from the Map Library.
+ * Without a path it uses the copy saved in your Map Library.
  */
 const { app, BrowserWindow, ipcMain, nativeImage } = require('electron');
 const fs = require('fs');
