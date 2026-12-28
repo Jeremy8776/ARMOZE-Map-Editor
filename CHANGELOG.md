@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-28
+
 ### Removed
 - **Map extractor**: the extractor window, its `Ctrl+Shift+T` shortcut and its bundled tools are gone. You can still open your own image files and use the Map Library.
 

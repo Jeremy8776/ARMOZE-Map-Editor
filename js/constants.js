@@ -101,7 +101,7 @@ const Constants = {
     EXPORT_LINE_WIDTH_THICK: 4,
 
     // ==================== APP INFO ====================
-    APP_VERSION: 'v1.7.1',
+    APP_VERSION: 'v1.8.0',
     GITHUB_URL: 'https://github.com/Jeremy8776/ARMOZE-Map-Editor'
 };
 
