@@ -7,9 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Removed
-- **Supplied maps**: ARMOZE no longer offers maps to download. The Map Library now holds the map images you save yourself. Maps already on your PC stay there.
-
 ## [1.8.0] - 2026-12-28
 
 ### Removed
