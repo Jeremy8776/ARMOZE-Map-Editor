@@ -59,5 +59,12 @@ test('export buttons sit in the fixed footer, outside the scrolling body', () =>
 test('the feedback form is a direct child of its window', () => {
     // `.modal > form` passes the height limit on only while this holds.
     const source = read('js/ui/feedback-ui.js');
-    assert.match(source, /<div class="modal feedback-modal">\s*<div class="modal-header">(?:(?!<\/?div)[\s\S])*<\/div>\s*<form id="feedbackForm">/);
+    // Count open containers rather than match the markup, so header changes are free.
+    const start = source.search(/<div\b[^>]*\bfeedback-modal\b/);
+    const end = source.indexOf('<form', start);
+    assert.ok(start !== -1 && end !== -1, 'the feedback window needs a form');
+    const between = source.slice(start, end);
+    const count = (pattern) => (between.match(pattern) || []).length;
+    const depth = count(/<(div|section|article)\b/g) - count(/<\/(div|section|article)>/g);
+    assert.equal(depth, 1, 'only the window itself may be open around the form');
 });
