@@ -60,7 +60,7 @@ window.ArtScenes = {
         }
         const line = core.screenToMap(800, 487);
         this.add('circle', {
-            name: 'Draw it on the map. Play it in Arma Reforger.', cx: line.x, cy: line.y, radius: 1, fillOpacity: 0, borderOpacity: 0,
+            name: 'Draw it on the map. Play it in your game.', cx: line.x, cy: line.y, radius: 1, fillOpacity: 0, borderOpacity: 0,
             labelFontSize: 40, labelBold: true, labelBgColor: '#10201a', labelBgOpacity: 0.9
         });
         app.render();

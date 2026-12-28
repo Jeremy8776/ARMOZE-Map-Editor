@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/art/banner.jpg" alt="ARMOZE. Draw it on the map. Play it in Arma Reforger." width="100%">
+  <img src="docs/art/banner.jpg" alt="ARMOZE. Draw it on the map. Play it in your game." width="100%">
 </p>
 
-ARMOZE is a map editor for people who make Arma Reforger missions. Draw zones, markers and routes on the map of a terrain, then send
+ARMOZE is a map editor for people who make missions for tactical games. Draw zones, markers and routes on the map of a terrain, then send
 them to your mod at the right coordinates, or brief your group with them.
 
 <p align="center">
@@ -20,7 +20,7 @@ them to your mod at the right coordinates, or brief your group with them.
 ## Your first zone
 
 1. Run the [installer](https://github.com/Jeremy8776/ARMOZE-Map-Editor/releases/latest). It needs no admin rights.
-2. Pick a terrain from the **Map Library**, or drop in your own `.png`, `.jpg`, `.dds` or `.edds`.
+2. Pick a terrain from the **Map Library**, or drop in your own `.png`, `.jpg` or `.dds`.
 3. Press `R` and drag a rectangle. That is a zone.
 4. Press `Ctrl + E` to export it.
 
@@ -36,9 +36,9 @@ them to your mod at the right coordinates, or brief your group with them.
 | You want | Use | You get |
 |---|---|---|
 | Rules that react to players | **Send to Mod** | A game mode component with `IsInside`, `GetZoneAt`, and events when a player enters or leaves. It checks the shape you drew, not a circle around it |
-| Entities in the World Editor | **Workbench plugin** | Triggers, outlines, placed prefabs and patrol waypoints. Run it again and it updates its own, with no duplicates |
+| Entities in your game's world editor | **Editor plugin** | Triggers, outlines, placed prefabs and patrol waypoints. Run it again and it updates its own, with no duplicates |
 | Your drawing on the in-game map | `O` | The overlay on the 2D map that players open. There is no image to import |
-| Changes from Workbench, back here | **Read Zones from Workbench** | What you moved, resized or added there, as one undo step |
+| Changes from the world editor, back here | **Read Zones** | What you moved, resized or added there, as one undo step |
 | A picture or data | **Export** | A PNG or TIFF overlay, with or without the map, or JSON |
 
 A few lines in your mod are enough to react to a zone:
@@ -82,7 +82,7 @@ legend, scale bar and grid are made for you. Save the slides as a PDF or PNG.
 ## On the drawing table
 
 - **Shapes and symbols.** Rectangles, circles, polygons, freehand and lines, 12 kinds of marker with NATO-style symbols, patrol routes and phase lines.
-- **Ground.** Import a height map from the World Editor for contours, shading and slope. Press `I` to see what the ground hides between two points.
+- **Ground.** Import a height map for contours, shading and slope. Press `I` to see what the ground hides between two points.
 - **Distance.** Measure legs, bearings and areas, put range rings on a marker, or press `J` to jump to a grid reference.
 - **Order.** Groups, locks, alignment, snapping, saved styles and several maps in tabs.
 
@@ -91,7 +91,7 @@ legend, scale bar and grid are made for you. Save the slides as a PDF or PNG.
 ## What it does to your files
 
 - **Your mod.** ARMOZE writes only to the mod folder you choose, and asks before it replaces a file it did not write or that you changed.
-- **Your world.** The Workbench plugin changes only its own entities and the ones you linked. A deleted zone that has child entities is kept, with a warning.
+- **Your world.** The editor plugin changes only its own entities and the ones you linked. A deleted zone that has child entities is kept, with a warning.
 - **Your maps.** Downloaded maps stay in your Windows profile, so they survive updates.
 - **The internet.** ARMOZE checks GitHub for new versions and gets the maps you pick from there. You choose when to install an update.
 
@@ -144,4 +144,4 @@ The `?` key opens the manual inside the app, and [the wiki pages](docs/wiki/Home
 
 The map extractor uses [PakInspector](https://github.com/rvost/PakInspector) 1.1.0 by rvost, unmodified, under the [Apache 2.0 licence](tools/PakInspector.LICENSE.txt).
 
-MIT licence. ARMOZE is a community tool and is not made or endorsed by Bohemia Interactive.
+MIT licence. ARMOZE is a community tool and is not affiliated with or endorsed by any game publisher.
