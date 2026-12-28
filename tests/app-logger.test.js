@@ -15,14 +15,14 @@ test('app logger writes structured entries and redacts secrets', () => {
     const logDir = createTempLogDir();
     const logger = createAppLogger({ logDir, maxBytes: 1024 * 1024 });
 
-    logger.info('extractor', 'Extraction started', {
+    logger.info('maps', 'Download started', {
         action: 'Search',
         token: 'top-secret-token',
         endpoint: 'https://user:password@example.com/archive'
     });
 
     const output = fs.readFileSync(logger.getPath(), 'utf8');
-    assert.match(output, /\[INFO\] \[extractor\] Extraction started/);
+    assert.match(output, /\[INFO\] \[maps\] Download started/);
     assert.match(output, /"action":"Search"/);
     assert.match(output, /"token":"\[REDACTED\]"/);
     assert.doesNotMatch(output, /top-secret-token/);
@@ -32,14 +32,14 @@ test('app logger writes structured entries and redacts secrets', () => {
 test('app logger records errors with their stack and code', () => {
     const logDir = createTempLogDir();
     const logger = createAppLogger({ logDir });
-    const error = new Error('Extractor failed');
-    error.code = 'EXTRACTOR_FAILURE';
+    const error = new Error('Download failed');
+    error.code = 'DOWNLOAD_FAILURE';
 
-    logger.error('extractor', 'Child process error', error);
+    logger.error('maps', 'Child process error', error);
 
     const output = fs.readFileSync(logger.getPath(), 'utf8');
-    assert.match(output, /Extractor failed/);
-    assert.match(output, /EXTRACTOR_FAILURE/);
+    assert.match(output, /Download failed/);
+    assert.match(output, /DOWNLOAD_FAILURE/);
     assert.match(output, /"stack":/);
 });
 

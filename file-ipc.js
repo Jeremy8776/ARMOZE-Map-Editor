@@ -1,8 +1,8 @@
 /**
- * File IPC for project saves and opening folders.
+ * File IPC for project saves, and the shared check for local folders.
  *
  * Invariants: a save reports success only after the file is on disk, and
- * open-path only ever opens a local folder, never a file or a network share.
+ * assertLocalDirectory never accepts a file or a network share.
  */
 const path = require('path');
 const fs = require('fs/promises');
@@ -30,11 +30,7 @@ async function writeFileSafely(filePath, content) {
     }
 }
 
-function registerFileIpc({ ipcMain, dialog, shell }) {
-    ipcMain.handle('open-path', async (event, candidate) => {
-        await shell.openPath(await assertLocalDirectory(candidate));
-    });
-
+function registerFileIpc({ ipcMain, dialog }) {
     ipcMain.handle('save-project-file', async (event, content) => {
         if (typeof content !== 'string') throw new Error('Project data must be text.');
         const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {

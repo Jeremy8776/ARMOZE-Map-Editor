@@ -74,7 +74,7 @@ test('pages load only bundled files under a content security policy', () => {
     }
 });
 
-test('open-path accepts only existing local folders', async () => {
+test('the folder check accepts only existing local folders', async () => {
     const { assertLocalDirectory } = loadMain('file-ipc.js');
     await assert.rejects(assertLocalDirectory(__filename));
     await assert.rejects(assertLocalDirectory('\\\\server\\share'));
@@ -108,11 +108,8 @@ test('only the project GitHub pages may open from a link', () => {
     assert.equal(isProjectGitHubUrl('file:///C:/x.exe', repo), false);
 });
 
-test('the extractor ignores a supplied tools folder and never prompts', () => {
-    const { buildExtractorSpawnOptions } = require('../extractor-ipc');
-    const { args } = buildExtractorSpawnOptions({ action: 'BulkAll', toolsDir: 'C:\\evil' }, 'C:\\app\\tools');
-    assert.equal(args.join(' ').includes('evil'), false);
-    assert.equal(args[args.indexOf('-File') + 1], path.join('C:\\app\\tools', 'ExtractTexture.ps1'));
-    assert.equal(args.includes('-NonInteractive'), true);
-    assert.equal(args[args.indexOf('-Action') + 1], 'BulkAll');
+test('the app ships no external tools and exposes no way to run one', () => {
+    assert.equal(JSON.parse(read('package.json')).build.extraResources, undefined);
+    assert.equal(fs.existsSync(path.join(root, 'tools')), false);
+    assert.doesNotMatch(read('preload.js'), /execute-extractor/);
 });

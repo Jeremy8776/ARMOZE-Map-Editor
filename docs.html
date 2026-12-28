@@ -255,16 +255,15 @@
                         <i data-lucide="book-open"></i>
                         ARMOZE Desktop Guide
                     </div>
-                    <h1 class="docs-title">Current workflow for maps, zones, styling, extraction, and export</h1>
+                    <h1 class="docs-title">Current workflow for maps, zones, styling, and export</h1>
                     <p class="docs-lead">
                         This documentation reflects the current Electron desktop app. Use it as the reference for the toolbar,
-                        map tabs, built-in extractor, floating zone styling panel, snapping, project save/load, and export flow.
+                        map tabs, floating zone styling panel, snapping, project save/load, and export flow.
                     </p>
                     <div class="docs-actions">
                         <a class="docs-anchor" href="#quick-start"><i data-lucide="rocket"></i>Quick Start</a>
                         <a class="docs-anchor" href="#tools"><i data-lucide="mouse-pointer-2"></i>Tools</a>
                         <a class="docs-anchor" href="#styling"><i data-lucide="palette"></i>Zone Styling</a>
-                        <a class="docs-anchor" href="#extractor"><i data-lucide="package-search"></i>Extractor</a>
                         <a class="docs-anchor" href="#export"><i data-lucide="download"></i>Export</a>
                         <a class="docs-anchor" href="#shortcuts"><i data-lucide="keyboard"></i>Shortcuts</a>
                     </div>
@@ -295,7 +294,7 @@
                         </div>
                     </div>
                     <div class="docs-note">
-                        Local map browsing, extractor output folder helpers, and map asset import are desktop-only conveniences.
+                        Local map browsing and map asset import are desktop-only conveniences.
                         Core drawing and export logic still live in the renderer layer.
                     </div>
                 </section>
@@ -307,7 +306,7 @@
                         floats above the map instead of reserving a hard safe zone around it.
                     </p>
                     <ul class="docs-list">
-                        <li>The left toolbar is an overlay for tools, zoom, snap, extractor, and documentation.</li>
+                        <li>The left toolbar is an overlay for tools, zoom, snap, and documentation.</li>
                         <li>The right panel shows layers and a compact live data footer for the selected zone.</li>
                         <li>The top tab bar lets you work across multiple maps while preserving per-tab zoom and pan state.</li>
                         <li>The floating zone properties panel stays anchored to the currently selected zone.</li>
@@ -382,23 +381,6 @@
                         <li>The bottom data readout updates live while the selected zone moves or resizes.</li>
                         <li>Layer cards reflect the active profile name and visibility state.</li>
                     </ul>
-                </section>
-
-                <section class="docs-section" id="extractor">
-                    <h2 class="docs-section-title"><i data-lucide="package-search"></i>Map Extractor and Import Flow</h2>
-                    <p class="docs-copy">
-                        The extractor button in the toolbar opens the desktop extraction workflow for map assets. It is designed for local
-                        tactical content pipelines rather than browser-only usage.
-                    </p>
-                    <ul class="docs-list">
-                        <li>Set scan, output, and tools directories.</li>
-                        <li>Search for a resource or run the interactive extractor mode.</li>
-                        <li>Convert extracted textures to a standard output format.</li>
-                        <li>After a successful extraction, import the resulting map asset into the local map browser with a chosen map name.</li>
-                    </ul>
-                    <div class="docs-note">
-                        The extractor workflow depends on desktop APIs exposed through `window.electronAPI`, so it is expected to behave differently from the pure renderer features.
-                    </div>
                 </section>
 
                 <section class="docs-section" id="export">
@@ -488,7 +470,6 @@
                                 <tr><td>Grid and snap settings</td><td><span class="key-badge">S</span></td></tr>
                                 <tr><td>Fit view</td><td><span class="key-badge">F</span></td></tr>
                                 <tr><td>Export</td><td><span class="key-badge">Ctrl</span><span class="key-badge">E</span></td></tr>
-                                <tr><td>Open extractor</td><td><span class="key-badge">Ctrl</span><span class="key-badge">Shift</span><span class="key-badge">T</span></td></tr>
                                 <tr><td>Open documentation</td><td><span class="key-badge">?</span></td></tr>
                                 <tr><td>Undo / redo</td><td><span class="key-badge">Ctrl</span><span class="key-badge">Z</span> / <span class="key-badge">Ctrl</span><span class="key-badge">Y</span></td></tr>
                                 <tr><td>Select all</td><td><span class="key-badge">Ctrl</span><span class="key-badge">A</span></td></tr>

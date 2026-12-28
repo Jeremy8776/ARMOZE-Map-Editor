@@ -61,12 +61,6 @@
       "!Maps/*.tiff",
       "!Maps/*.dds"
     ],
-    "extraResources": [
-      {
-        "from": "tools",
-        "to": "tools"
-      }
-    ],
     "win": {
       "target": "nsis",
       "icon": "logo-icon.ico"

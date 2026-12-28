@@ -111,7 +111,6 @@ class ZoneEditorApp {
         this.calibrationService = new CalibrationService(this);
         this.gridSettingsService = new GridSettingsService(this);
         this.officialCalibrationService = new OfficialCalibrationService(this);
-        this.extractorService = new MapExtractorService(this);
         this.terrain = new TerrainService(this);
         this.layerActions = new LayerActions(this);
         this.hotkeyManager = new HotkeyManager(this);
@@ -128,7 +127,6 @@ class ZoneEditorApp {
         this.windowControls = new WindowControls(this);
         this.feedbackUI = new FeedbackUI(this);
         this.mapBrowserUI = new MapBrowserUI(this);
-        this.extractorUI = new MapExtractorUI(this);
         this.contextMenu = new ContextMenu(this);
         this.exportDialogUI = new ExportDialogUI(this);
         this.modExportUI = new ModExportUI(this);
@@ -185,8 +183,6 @@ class ZoneEditorApp {
             btnApplyWorldSize: document.getElementById('btnApplyWorldSize')
         });
         this.gridSettingsService.init();
-        this.extractorService.init();
-        this.extractorUI.init();
         this.mapBrowserUI.init(this.elements.localMapList);
         this.feedbackUI.init();
         this.toolbarUI.init();

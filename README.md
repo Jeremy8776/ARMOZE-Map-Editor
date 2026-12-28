@@ -115,8 +115,8 @@ The ones worth learning first are `V` select, `R` rectangle, `P` polygon, `M` ma
 | `D` | Freehand | `J` | Go to grid reference | `Ctrl + G` | Group |
 | `M` | Marker | `O` | Overlay on the in-game map | `Ctrl + Shift + G` | Ungroup |
 | `T` | Route | `Ctrl + E` | Export | `Ctrl + L` | Lock, unlock |
-| `S` | Grid and snapping | `Ctrl + Shift + T` | Map extractor | `Delete` | Delete |
-| `F` | Fit the map | `?` | Documentation | `Enter` | Finish a route or polygon |
+| `S` | Grid and snapping | `?` | Documentation | `Delete` | Delete |
+| `F` | Fit the map | | | `Enter` | Finish a route or polygon |
 
 </details>
 

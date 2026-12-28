@@ -1,9 +1,8 @@
-const { app, ipcMain, dialog, clipboard, shell, net } = require('electron');
+const { app, ipcMain, dialog, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs/promises');
 const { pathToFileURL } = require('url');
 const packageMetadata = require('./package.json');
-const { registerExtractorIpc } = require('./extractor-ipc');
 const { createEditorWindow, getEditorWindow, registerWindowIpc, hardenWebContents } = require('./editor-window');
 const { registerFileIpc } = require('./file-ipc');
 const { registerModTargetIpc } = require('./mod-target');
@@ -13,8 +12,8 @@ const { saveDownload } = require('./map-download');
 const { createAppLogger, installConsoleCapture } = require('./app-logger');
 const { registerDesktopIntegrations } = require('./desktop-integrations');
 
-// Persistent diagnostics: main-process lifecycle, renderer errors
-// forwarded over IPC, and extractor runs. Logs live in userData/logs.
+// Persistent diagnostics: main-process lifecycle and renderer
+// errors forwarded over IPC. Logs live in userData/logs.
 const logger = createAppLogger({
     logDir: path.join(app.getPath('userData'), 'logs')
 });
@@ -41,8 +40,7 @@ ipcMain.handle('open-logs-folder', () => {
 
 hardenWebContents({ app, shell, getGitHubRepositoryPath });
 registerWindowIpc({ ipcMain });
-registerFileIpc({ ipcMain, dialog, shell });
-registerExtractorIpc({ app, ipcMain, logger, appDir: __dirname });
+registerFileIpc({ ipcMain, dialog });
 registerModTargetIpc({ app, ipcMain, dialog, logger, checkAddon, sendOverlay });
 
 app.whenReady().then(() => {
@@ -202,28 +200,6 @@ function parseImageDataUrl(dataUrl) {
         fallbackExtension
     };
 }
-
-// IPC Handler for folder selection
-ipcMain.handle('select-folder', async () => {
-    const result = await dialog.showOpenDialog({
-        properties: ['openDirectory']
-    });
-    if (result.canceled) {
-        return null;
-    } else {
-        return result.filePaths[0];
-    }
-});
-
-// IPC Handler for getting default downloads path
-ipcMain.handle('get-downloads-path', () => {
-    return app.getPath('downloads');
-});
-
-ipcMain.handle('write-clipboard', (event, text) => {
-    clipboard.writeText(text);
-    return true;
-});
 
 async function readMapsFromDir(dir) {
     try {
@@ -386,36 +362,23 @@ ipcMain.handle('open-user-maps-folder', async () => {
     return dir;
 });
 
-// IPC Handler for importing a map asset (from extractor / file picker).
+// IPC Handler for importing a map asset (from the file picker).
 // Writes into the user-data Maps directory so it survives app updates
 // and doesn't require write access to Program Files.
 ipcMain.handle('import-map-asset', async (event, sourcePath, preferredName) => {
     try {
         const mapsDir = await ensureUserMapsDir();
-        let targetFile = sourcePath;
-        
-        // Smart parse: If the UI passed a directory (e.g. Map_2 folder), automatically locate the image inside
-        if (!path.extname(sourcePath)) {
-            const stat = await fs.stat(sourcePath);
-            if (stat.isDirectory()) {
-                const files = await fs.readdir(sourcePath);
-                const img = files.find(f => f.match(/\.(png|jpe?g|tif|dds|webp)$/i));
-                if (!img) throw new Error("No map texture found inside the extracted directory.");
-                targetFile = path.join(sourcePath, img);
-            }
-        }
-
-        const sourceExtension = path.extname(targetFile).toLowerCase();
+        const sourceExtension = path.extname(sourcePath).toLowerCase();
         const requestedName = preferredName
             ? `${preferredName.replace(/\.[^.]+$/, '')}${sourceExtension}`
-            : path.basename(targetFile);
+            : path.basename(sourcePath);
         const fileName = sanitizeMapAssetFileName(requestedName, sourceExtension || '.png');
         const { candidateName, candidatePath } = await getAvailableMapAssetPath(mapsDir, fileName);
 
         // Copy the physical file. The map list (renderer-side) is now
         // built by scanning the user-data Maps directory at runtime —
         // no maps.js manifest to update.
-        await fs.copyFile(targetFile, candidatePath);
+        await fs.copyFile(sourcePath, candidatePath);
 
         // Generate a friendly name (e.g. "my_map_tile.png" -> "My Map Tile")
         let friendlyName = mapAssetFriendlyName(candidateName);

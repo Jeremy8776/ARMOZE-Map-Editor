@@ -48,12 +48,6 @@ class HotkeyManager {
                     e.preventDefault();
                     this.app.showExportModal();
                     break;
-                case 't':
-                    if (e.shiftKey) {
-                        e.preventDefault();
-                        if (this.app.extractorUI) this.app.extractorUI.show();
-                    }
-                    break;
             }
         } else {
             // Single Key Tool Shortcuts
