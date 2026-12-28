@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **PakInspector licence**: its Apache 2.0 licence now ships next to the bundled tool, with a credit in the README.
+
 ## [1.7.1] - 2026-12-28
 
 ### Fixed

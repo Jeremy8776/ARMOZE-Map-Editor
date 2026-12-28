@@ -142,4 +142,6 @@ The pictures on this page are drawn by the editor. To make them again, install B
 The `?` key opens the manual inside the app, and [the wiki pages](docs/wiki/Home.md) cover the same ground. Found a bug or miss something?
 [Open an issue](https://github.com/Jeremy8776/ARMOZE-Map-Editor/issues).
 
+The map extractor uses [PakInspector](https://github.com/rvost/PakInspector) 1.1.0 by rvost, unmodified, under the [Apache 2.0 licence](tools/PakInspector.LICENSE.txt).
+
 MIT licence. ARMOZE is a community tool and is not made or endorsed by Bohemia Interactive.
