@@ -161,19 +161,6 @@
     flex-wrap: wrap;
 }
 
-/* A small window scrolls the content, and the buttons stay in reach. */
-.modal.planning-modal {
-    display: flex;
-    flex-direction: column;
-    max-height: 94vh;
-}
-
-.planning-modal .modal-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-}
-
 /* Mission templates */
 .modal.templates-modal {
     width: min(860px, 94vw);

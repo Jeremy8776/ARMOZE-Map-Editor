@@ -23,9 +23,14 @@
     visibility: visible;
 }
 
+/* A window never grows past the view: the body scrolls, and the header and
+   footer stay in reach. */
 .modal {
+    display: flex;
+    flex-direction: column;
     width: 90%;
     max-width: 480px;
+    max-height: 94vh;
     background: var(--color-bg-secondary);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -38,8 +43,17 @@
     transform: translateY(0);
 }
 
+/* The feedback window wraps its body and footer in a form. */
+.modal > form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
 .modal-header {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: space-between;
     padding: var(--spacing-md) var(--spacing-lg);
@@ -93,11 +107,16 @@
 }
 
 .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     padding: var(--spacing-lg);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .modal-footer {
     display: flex;
+    flex: 0 0 auto;
     justify-content: flex-end;
     gap: var(--spacing-sm);
     padding: var(--spacing-md) var(--spacing-lg);
