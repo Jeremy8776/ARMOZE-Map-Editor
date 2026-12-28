@@ -1,136 +1,145 @@
-# ARMOZE - Advanced Map Overlay Zone Editor
+<p align="center">
+  <img src="docs/art/banner.jpg" alt="ARMOZE. Draw it on the map. Play it in Arma Reforger." width="100%">
+</p>
 
-<div align="center">
-  <img src="logo.svg" alt="ARMOZE Logo" width="120" height="auto">
-  <br><br>
+ARMOZE is a map editor for people who make Arma Reforger missions. Draw zones, markers and routes on the map of a terrain, then send
+them to your mod at the right coordinates, or brief your group with them.
 
-  <a href="https://github.com/Jeremy8776/ARMOZE-Map-Editor/releases/latest">
-    <img src="https://img.shields.io/badge/Download%20for%20Windows-Installer-2ea44f?style=for-the-badge&logo=windows&logoColor=white" alt="Download ARMOZE for Windows">
-  </a>
+<p align="center">
+  <a href="https://github.com/Jeremy8776/ARMOZE-Map-Editor/releases/latest"><b>Download for Windows</b></a>
+  &nbsp;·&nbsp; <a href="docs/wiki/Getting-Started.md">Getting started</a>
+  &nbsp;·&nbsp; <a href="CHANGELOG.md">What is new</a>
+</p>
 
-  <a href="https://github.com/Jeremy8776/ARMOZE-Map-Editor/releases/latest"><img src="https://img.shields.io/github/v/release/Jeremy8776/ARMOZE-Map-Editor?style=flat-square&label=latest" alt="Latest release"></a>
-  <img src="https://img.shields.io/github/downloads/Jeremy8776/ARMOZE-Map-Editor/total?style=flat-square&label=downloads" alt="Total downloads">
-  <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license">
-  <br><br>
-</div>
+<p align="center">
+  <img src="docs/art/editor.jpg" alt="The editor with an attack drawn on a map: two bases, a hatched objective, arrows, a phase line, unit symbols and range rings. The layers are listed on the right." width="100%">
+</p>
 
----
+<p align="center"><sub>The real editor, on the Belleau Wood map. The operation is made up. Even the name at the top of this page is six zones, with the O selected.</sub></p>
 
-## Install
+## Your first zone
 
-Download the latest Windows installer, run it, and pick an install location. No admin rights needed, it installs per-user.
+1. Run the [installer](https://github.com/Jeremy8776/ARMOZE-Map-Editor/releases/latest). It needs no admin rights.
+2. Pick a terrain from the **Map Library**, or drop in your own `.png`, `.jpg`, `.dds` or `.edds`.
+3. Press `R` and drag a rectangle. That is a zone.
+4. Press `Ctrl + E` to export it.
 
-> Windows SmartScreen will warn that the publisher is unknown, because the installer is not code-signed. Choose **More info**, then **Run anyway**.
+> [!IMPORTANT]
+> **Windows will say "unknown publisher"**, because the installer is not code-signed. Choose **More info**, then **Run anyway**.
 
-Once installed, ARMOZE updates itself: new releases are detected in-app and can be installed with one click.
+> [!TIP]
+> **Calibrate before you export.** ARMOZE needs the size of the terrain to turn pixels into metres. Belleau Wood arrives calibrated. For
+> other maps, enter the size once and it is remembered. ARMOZE warns you if you forget.
 
-Prefer to run from source? See [Running locally](#running-locally).
+## From the map to the game
 
----
+| You want | Use | You get |
+|---|---|---|
+| Rules that react to players | **Send to Mod** | A game mode component with `IsInside`, `GetZoneAt`, and events when a player enters or leaves. It checks the shape you drew, not a circle around it |
+| Entities in the World Editor | **Workbench plugin** | Triggers, outlines, placed prefabs and patrol waypoints. Run it again and it updates its own, with no duplicates |
+| Your drawing on the in-game map | `O` | The overlay on the 2D map that players open. There is no image to import |
+| Changes from Workbench, back here | **Read Zones from Workbench** | What you moved, resized or added there, as one undo step |
+| A picture or data | **Export** | A PNG or TIFF overlay, with or without the map, or JSON |
 
-## What ARMOZE does
+A few lines in your mod are enough to react to a zone:
 
-ARMOZE is an Electron desktop editor for building map overlays and gameplay zones for tactical games. It gives you a visual workflow for:
+```c
+void Setup(SCR_ZoneManagerComponent zoneManager)
+{
+    zoneManager.GetOnPlayerEnterZone().Insert(OnEnterZone);
+}
 
-1. Loading a map image or downloading one on-demand from the built-in Map Library
-2. Drawing zones directly on the map
-3. Styling borders, fills, labels, and integrated markings
-4. Saving projects and reopening them later
-5. Exporting to script and overlay formats (PNG, TIFF, JSON, EnfusionScript, Workbench Plugin)
+void OnEnterZone(int playerId, ZoneDefinition zone)
+{
+    Print("Player " + playerId + " entered " + zone.m_sName);
+}
+```
 
-## Current feature set
+[Exporting](docs/wiki/Exporting.md) has every call, file and limit.
 
-### Map workflow
-- Desktop-first Electron app with `npm start`
-- Drag-and-drop map loading for `.png`, `.jpg`, `.dds`, and `.edds`
-- **Map Library** with bundled preview thumbnails — official maps download on demand from a permanent GitHub release and live in `%APPDATA%/ARMOZE/Maps/` (Windows) so they survive app updates
-- Multiple map tabs with preserved zoom and pan state
-- Built-in map extractor and import flow for desktop assets
-- One-click in-app updates via electron-updater
+## Start from a layout
 
-### Drawing and editing
-- Select, pan, rectangle, circle, line, pen, freehand, marker, and route tools
-- Snap-to-grid toggle with visual snap feedback
-- Move, resize, duplicate, delete, and hide zones
-- Floating zone properties panel anchored to the selected zone
-- Live zone data readout in the layers panel
+Press `N`, choose a template and set its size. It arrives as normal zones and markers in one group, so you can drag it into place and
+change anything. The rules of the game mode stay with your mod.
 
-### Styling
-- Zone style profiles with save/delete support
-- Border, fill, and pattern controls
-- Label text, font, size, bold, italic, color, background, and shadow controls
-- Border-integrated and pattern-integrated label modes
-- Drag-to-position floating labels
-- Section-specific recent colors for zone, label text, and label background
+<table>
+  <tr>
+    <td width="33%"><img src="docs/art/template-conflict.jpg" alt="Two bases with five capture points in a zigzag between them."><br><b>Conflict</b><br>Two main bases, with capture points between them</td>
+    <td width="33%"><img src="docs/art/template-hold.jpg" alt="One area in the middle with a team on each side."><br><b>Capture and Hold</b><br>One area, and two or three teams at the same distance</td>
+    <td width="33%"><img src="docs/art/template-shrink.jpg" alt="Five circles, each inside the last."><br><b>Shrinking Play Area</b><br>Circles that close in, with a centre that can drift</td>
+  </tr>
+</table>
 
-### Export and project management
-- EnfusionScript export
-- Workbench Plugin export
-- PNG / TIFF overlay export (image overlay or map + overlay composite)
-- Overlay sent straight to the in-game 2D map of your mod, with no image import
-- JSON config export
-- Coordinate foundation controls with origin offset, map scale, invert-Y, and calibration
-- Save/load full projects as JSON
+## Brief your group
 
-## Running locally
+Press `B`. Each slide remembers which layers it shows and which part of the map, so one plan becomes a slide for each phase. The
+legend, scale bar and grid are made for you. Save the slides as a PDF or PNG.
 
-```bash
+<p align="center">
+  <img src="docs/art/briefing.jpg" alt="A briefing slide called Phase 2, take the wood, with the map, notes, a legend, a scale bar and a north arrow." width="100%">
+</p>
+
+## On the drawing table
+
+- **Shapes and symbols.** Rectangles, circles, polygons, freehand and lines, 12 kinds of marker with NATO-style symbols, patrol routes and phase lines.
+- **Ground.** Import a height map from the World Editor for contours, shading and slope. Press `I` to see what the ground hides between two points.
+- **Distance.** Measure legs, bearings and areas, put range rings on a marker, or press `J` to jump to a grid reference.
+- **Order.** Groups, locks, alignment, snapping, saved styles and several maps in tabs.
+
+[Drawing tools](docs/wiki/Drawing-Tools.md) explains each one.
+
+## What it does to your files
+
+- **Your mod.** ARMOZE writes only to the mod folder you choose, and asks before it replaces a file it did not write or that you changed.
+- **Your world.** The Workbench plugin changes only its own entities and the ones you linked. A deleted zone that has child entities is kept, with a warning.
+- **Your maps.** Downloaded maps stay in your Windows profile, so they survive updates.
+- **The internet.** ARMOZE checks GitHub for new versions and gets the maps you pick from there. You choose when to install an update.
+
+## Keyboard
+
+The ones worth learning first are `V` select, `R` rectangle, `P` polygon, `M` marker, `T` route and `F` fit the map.
+
+<details>
+<summary><b>All shortcuts</b></summary>
+
+| Draw | | Plan | | Edit | |
+|---|---|---|---|---|---|
+| `V` | Select | `N` | Mission templates | `Ctrl + Z` | Undo |
+| `R` | Rectangle | `B` | Briefing slides | `Ctrl + Y` | Redo |
+| `C` | Circle | `H` | Terrain | `Ctrl + A` | Select all |
+| `L` | Line | `I` | Line of sight | `Ctrl + C`, `Ctrl + V` | Copy, paste |
+| `P` | Pen, for polygons | `K` | Measure | `Ctrl + D` | Duplicate |
+| `D` | Freehand | `J` | Go to grid reference | `Ctrl + G` | Group |
+| `M` | Marker | `O` | Overlay on the in-game map | `Ctrl + Shift + G` | Ungroup |
+| `T` | Route | `Ctrl + E` | Export | `Ctrl + L` | Lock, unlock |
+| `S` | Grid and snapping | `Ctrl + Shift + T` | Map extractor | `Delete` | Delete |
+| `F` | Fit the map | `?` | Documentation | `Enter` | Finish a route or polygon |
+
+</details>
+
+<details>
+<summary><b>Run it from source</b></summary>
+
+You need [Node.js](https://nodejs.org) and git.
+
+```powershell
+git clone https://github.com/Jeremy8776/ARMOZE-Map-Editor
+cd ARMOZE-Map-Editor
 npm install
 npm start
 ```
 
-This launches the Electron desktop app.
+Run the tests with `npm test`. The editor is plain JavaScript on a canvas, in Electron, with no framework and no build step. It begins in
+[js/app.js](js/app.js).
 
-## Main shortcuts
+The pictures on this page are drawn by the editor. To make them again, install Belleau Wood from the Map Library, then run
+`npx electron docs/art/pictures.js`.
 
-| Action | Shortcut |
-| --- | --- |
-| Select tool | `V` |
-| Rectangle tool | `R` |
-| Circle tool | `C` |
-| Line tool | `L` |
-| Pen tool | `P` |
-| Freehand tool | `D` |
-| Marker tool | `M` |
-| Route tool | `T` |
-| Measure tool | `K` |
-| Terrain | `H` |
-| Line of sight | `I` |
-| Briefing slides | `B` |
-| Mission templates | `N` |
-| Put the overlay on the in-game map | `O` |
-| Go to grid reference | `J` |
-| Grid and snap settings | `S` |
-| Fit view | `F` |
-| Open extractor | `Ctrl + Shift + T` |
-| Open documentation | `?` |
-| Export | `Ctrl + E` |
-| Undo | `Ctrl + Z` |
-| Redo | `Ctrl + Y` |
-| Select all | `Ctrl + A` |
-| Copy, paste, duplicate | `Ctrl + C`, `Ctrl + V`, `Ctrl + D` |
-| Group, ungroup | `Ctrl + G`, `Ctrl + Shift + G` |
-| Lock, unlock | `Ctrl + L` |
-| Delete selected zones | `Delete` / `Backspace` |
+</details>
 
-## Documentation
+## Help and licence
 
-- In-app: click the help button under the extractor button in the left toolbar
-- Local docs page: [docs.html](docs.html)
-- Wiki pages:
-  - [Home](docs/wiki/Home.md)
-  - [Getting Started](docs/wiki/Getting-Started.md)
-  - [Drawing Tools](docs/wiki/Drawing-Tools.md)
-  - [Exporting](docs/wiki/Exporting.md)
-  - [Project Management](docs/wiki/Project-Management.md)
+The `?` key opens the manual inside the app, and [the wiki pages](docs/wiki/Home.md) cover the same ground. Found a bug or miss something?
+[Open an issue](https://github.com/Jeremy8776/ARMOZE-Map-Editor/issues).
 
-## Repo notes
-
-- App version constant: [js/constants.js](js/constants.js)
-- Main app entry: [js/app.js](js/app.js)
-- Toolbar wiring: [js/ui/toolbar-ui.js](js/ui/toolbar-ui.js)
-- Documentation page: [docs.html](docs.html)
-
-## License
-
-MIT
+MIT licence. ARMOZE is a community tool and is not made or endorsed by Bohemia Interactive.

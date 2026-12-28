@@ -41,6 +41,7 @@
       "!**/release/**",
       "!**/dist/**",
       "!**/tests/**",
+      "!docs/art/**",
       "!**/.github/**",
       "!**/.git/**",
       "!**/.claude/**",
