@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-28
+
 ### Fixed
 - **Export window**: on a 1080p or smaller screen, the export and close buttons were off screen. The window now fits the screen, its content scrolls, and the buttons stay in reach. The same limit applies to every other window.
 
